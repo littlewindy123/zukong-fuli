@@ -2,6 +2,36 @@
 
 Forma 是一套本地运行的三维足部动作展示和视频对照工具。项目包含 5 款虚拟模型的造型参数、8 段编排、13 段按关键姿势重建的动作和 5 组单机位跟踪数据。原片选段共 819 帧。受遮挡的动作和深度由模型推算。
 
+## 在另一台电脑上打开
+
+```sh
+git clone https://github.com/littlewindy123/zukong-fuli.git
+cd zukong-fuli
+```
+
+下载完成后，双击 [demo/forma.html](demo/forma.html) 即可离线使用基础版。它使用程序生成的网格，支持旋转、调整和线框预览，需要浏览器开启 WebGL 2。完整版的五组原片对照和三维动作放映室需要另备本地资源。
+
+## 重建基础版
+
+开发环境使用 Windows x64、Git 和 Python 3.12 或更新版本。测试环境为 Python 3.13。
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe prepare.py --build
+```
+
+脚本从固定版本获取 Humanoit 源码，并校验 Three.js、Tabler Icons、esbuild 和 fflate 软件包的 SHA-256。只需准备依赖时可省略 `--build`。构建结果在 `outputs/forma.html`，不会覆盖仓库内的演示文件。
+
+## 继续开发完整版
+
+准备好依赖后，在 `work` 目录执行相应脚本。本地专用资源不会随仓库分发。
+
+1. 模型与皮肤。使用本机获授权的包和转换流程。现有脚本 `acquire.mjs` 读取本地 `body.pack`，`limb.mjs` 把 `form.bin` 转换为 `legs.gz`。需另备 `porcelain-color.png`、`porcelain-gray.png` 与 `porcelain-normal.png`。
+2. 三维研究版。模型与纹理齐备后执行 `python feet.py study`，生成 `work/study.html`。
+3. 完整展示。另需 `shapes.json`、`pair-cards.json` 以及 `tracking/paired0.mp4` 到 `tracking/paired4.mp4` 等本地预览和对照片段。执行 `python feet.py dev`，生成 `work/test-feet.html`。
+4. 放映室。使用 Node.js、Playwright、FFmpeg 和 Python 视频依赖。准备本地的 `tracking/first-frames.json` 和视频后运行 `node tracking/reel-record.cjs`，再运行 `python tracking/build-screen.py verify`。生成的离线页面与 `forma-clips` 目录需要放在一起。
+
 ## 代码目录
 
 - `work/feet.py` 组装交互展示，`work/curator.js` 与 `work/bare-ui.js` 管理播放和视角。
