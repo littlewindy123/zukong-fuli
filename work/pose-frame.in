@@ -1,0 +1,52 @@
+// Record a small cloud of the currently posed foreground, including toe pads.
+// Framing operates in camera space. The original registration stays unchanged
+// at rest and the optical correction eases in as the camera moves away.
+function visibleFeet(cfg){
+ const anchors=[],v=new T.Vector3(),projected=new T.Vector3()
+ for(const [n,subject] of cfg.subjects.entries()){
+  if(subject.mirrored)continue
+  const limb=rig.sides[subject.side].root.children[0]
+  const p=limb.geometry.attributes.position
+  const stride=Math.max(1,Math.floor(p.count/3400))
+  limb.updateMatrixWorld(true)
+  for(let j=0;j<p.count;j+=stride){
+   if(p.getY(j)>75)continue
+   v.fromBufferAttribute(p,j)
+   limb.applyBoneTransform(j,v).applyMatrix4(limb.matrixWorld)
+   projected.copy(v).project(cam)
+   const tips=p.getZ(j)>61
+   if((Math.abs(projected.x)<1.008&&Math.abs(projected.y)<1.008)||tips)
+     anchors.push([v.x,v.y,v.z,n,tips])
+  }
+ }
+ return anchors
+}
+function guardFrame(fitted,W,H,turn,closing){
+ const m=cam.matrixWorldInverse.elements
+ let loX=1e4,loY=1e4,hiX=-1e4,hiY=-1e4
+ let fx=0,fy=0,count=0
+ for(const [x,y,z,n,tip] of fitted.samples){
+  const zEye=-(m[2]*x+m[6]*y+m[10]*z+m[14])
+  if(zEye<cam.near+4)continue
+  const scale=cam.focus/zEye
+  const px=scale*(m[0]*x+m[4]*y+m[8]*z+m[12])
+  const py=scale*(m[1]*x+m[5]*y+m[9]*z+m[13])
+  loX=Math.min(loX,px);loY=Math.min(loY,py)
+  hiX=Math.max(hiX,px);hiY=Math.max(hiY,py)
+  if(tip&&!n){fx+=px;fy+=py;count++}
+ }
+ if(!(hiX>loX&&hiY>loY))return
+ const ratio=Math.max(1,(hiX-loX)/(.94*W),(hiY-loY)/(.925*H))
+ const factor=1+(ratio-1)*turn*(1-closing)
+ const width=(cam.right-cam.left)*factor,height=(cam.top-cam.bottom)*factor
+ const ax=(cam.left+cam.right)*.5,ay=(cam.top+cam.bottom)*.5
+ let cx=clamp(0,hiX-W*ratio*.47,loX+W*ratio*.47)
+ let cy=clamp(0,hiY-H*ratio*.4625,loY+H*ratio*.4625)
+ if(closing>0&&count){
+   const mix=closing*.78
+   cx+=(fx/count-ax-cx)*mix;cy+=(fy/count-ay-cy)*mix
+ }
+ cam.left=ax+turn*cx-width*.5;cam.right=cam.left+width
+ cam.bottom=ay+turn*cy-height*.5;cam.top=cam.bottom+height
+ cam.updateProjectionMatrix()
+}

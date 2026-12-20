@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#322a2b">
+<meta name="color-scheme" content="dark">
+<title>Forma 光影集 · 花影</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23403232'/%3E%3Ctext x='7' y='24' font-family='Georgia,serif' font-style='italic' font-size='24' fill='white'%3EF%3C/text%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<main id="gallery" aria-label="Forma 光影集">
+ <div id="originalSide" aria-hidden="true"><img id="originalPhoto" alt="" draggable="false"></div>
+ <div id="frameLabels"><div id="referenceName"></div><div id="angleName" role="status">三维模型</div></div>
+ <button id="peek" type="button" aria-pressed="false">查看原图</button>
+ <section id="stage" aria-label="三维作品展示">
+   <canvas id="viewport" tabindex="0" aria-label="三维模型，拖动旋转，滚轮缩放，双击恢复视角"></canvas>
+ </section>
+ <div id="plate" aria-hidden="true"><div id="echo"></div><img id="poster" alt=""></div>
+ <canvas id="dissolve" aria-hidden="true"></canvas>
+ <div id="shade"></div>
+ <header>
+  <div class="brand"><span>Forma</span><b>光影集</b></div>
+  <div class="actions">
+   <button id="poseSwitch" class="tool" aria-label="原图姿势" title="按原图姿势查看" aria-pressed="false"><span>原图姿势</span></button>
+   <button id="openProofs" class="tool" title="抖音原图与模型对比" aria-label="原图对比" aria-haspopup="dialog">@layout-columns@<span>原图<i>对比</i></span></button>
+   <div class="toggle" role="group" aria-label="造型对照">
+    <button id="styled" aria-pressed="true">造型</button>
+    <button id="plain" aria-pressed="false">素足</button>
+   </div>
+   <button class="tool" id="info" title="抖音参考和作品说明" aria-label="抖音参考和作品说明" aria-haspopup="dialog">@info-circle@</button>
+   <button class="tool" id="expand" title="全屏" aria-label="全屏">@maximize@@minimize@</button>
+  </div>
+ </header>
+ <aside id="caption" aria-live="polite" aria-atomic="true">
+  <div id="index"><span id="order">01</span><span class="line"></span><span>05</span></div>
+  <h1 id="name">花影</h1>
+  <p id="description">珍珠白花 · 墨蓝法式</p>
+ </aside>
+ <nav id="volumes" aria-label="选择款式"></nav>
+ <div id="player" class="actions">
+  <button class="step" id="prev" title="上一款" aria-label="上一款">@arrow-narrow-left@</button>
+  <button id="play" title="暂停" aria-label="暂停">
+    <svg viewBox="0 0 48 48" class="clock"><circle cx="24" cy="24" r="22"></circle><circle id="sweep" cx="24" cy="24" r="22" pathLength="1"></circle></svg>
+    @player-play@@player-pause@
+  </button>
+  <button class="step" id="next" title="下一款" aria-label="下一款">@arrow-narrow-right@</button>
+  <button id="loop" title="切换到单款循环" aria-label="单款循环" aria-pressed="false">@repeat@@repeat-once@</button>
+  <button id="tempo" aria-label="切换到半速" title="切换到半速（S）" aria-pressed="false">1×</button>
+ </div>
+ <button type="button" id="unfurl" title="按住张开，松开收回（A）" aria-label="按住张开，松开收回" aria-pressed="false" disabled>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M8 19 4 8"/><path d="M10 18 8 5"/><path d="M12 18V4"/><path d="M14 18 16 5"/><path d="M16 19 20 8"/></svg>
+  <span>按住张开</span>
+ </button>
+ <div id="guide" role="status"><span id="loading"><span id="breath"></span>正在准备三维画面</span><span id="tip">拖动旋转　·　滚轮缩放</span></div>
+ <div id="camera" class="actions">
+  <button id="compare" title="同机位对照五款足型" aria-label="足型对照" aria-haspopup="dialog">@columns-3@<span>足型</span></button>
+  <button id="trackStyle" title="切换为自由运镜" aria-label="切换为自由运镜">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M19.5 10 22 12l-2.5 2M21.8 12c-.5-3-4.4-5.5-9.8-5.5S2 9 2 12s4.6 5.5 10 5.5c2.5 0 4.7-.5 6.5-1.4"/></svg><span>运镜</span>
+  </button>
+  <button id="closeup" aria-pressed="false" title="切换特写">@focus-2@<span>特写</span></button>
+  <button id="reset" title="恢复视角" aria-label="恢复视角">@restore@</button>
+ </div>
+ <button id="return" aria-label="显示控制栏" title="显示控制栏">@eye@</button>
+<!--PROOFS-->
+<dialog id="sideBySide" aria-labelledby="compareHeading">
+ <div id="modalTitle">
+   <div><h2 id="compareHeading">足型对照</h2><p>同一机位和比例，保留自然甲色，去掉足饰。</p></div>
+   <button id="leaveCompare" aria-label="关闭对照">@x@</button>
+ </div>
+ <div id="compareList"></div>
+</dialog>
+
+ <dialog id="about" aria-labelledby="refTitle">
+  <div id="refHead"><h2 id="refTitle">抖音参考</h2><button type="button" id="dismiss" aria-label="关闭">@x@</button></div>
+  <p>五款成年虚拟足模的基础脚型参考下列抖音作品。可见画面用于比对趾形、甲色和足饰。「动作对照」同步播放原片节选与模型。可辨识的趾甲、脚背和脚踝由单机位画面跟踪，遮挡和深度由骨骼拟合推算。</p>
+  <div id="sources"></div>
+  <p class="fine">赞数为筛选时页面所示。点击原作会在当前页打开抖音，原作可能有声音。</p>
+  <div class="rule"></div>
+  <h3>收藏动作</h3>
+  <p class="guide">X 书签里的动作与配饰按可见画面重建。部分片段拆成多个动作，转场与循环由模型补足。按 X 连播，按 N 看下一段。切到素足可查看没有配饰的动作。</p>
+  <h3>观看方式</h3>
+  <p class="guide">按 V 同步对比原片和三维画面，按 K 选择动作。长按「按住张开」或 A 键，松开后脚趾会收拢。轻点可单独播放一次。按 S 切换半速，空格播放或暂停，方向键切换款式。</p>
+  <p class="guide">「原图姿势」可对照抖音封面。按播放让右边的模型动起来，双击复位。选择「运镜」可看完整双足。拖动旋转，滚轮或双指缩放，按住 Shift 拖动平移。按 H 隐藏或显示界面。</p>
+  <p class="fine">使用 Humanoit 骨骼、Epic 身体与皮肤资源在本机渲染。仅限本机使用。</p>
+ </dialog>
+</main>
+<script>window.lookShots=/*CACHE*/;window.credit=/*PROFILES*/;</script>
+<script>/*CURATOR*/</script>
+<script>/*PROOF_JS*/</script>
+<script>/*SYNC_JS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

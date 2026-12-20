@@ -1,0 +1,43 @@
+const {chromium}=require('playwright'),fs=require('fs')
+;(async()=>{
+const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+try{
+const p=await b.newPage({viewport:{width:1550,height:870},acceptDownloads:true})
+p.setDefaultTimeout(70000)
+const errors=[]
+p.on('pageerror',e=>{errors.push(e);console.log('PAGE:',e)})
+p.on('console',e=>{if(e.type()==='error'){errors.push(e.text());console.log('ERROR:',e.text().slice(0,1500))}})
+await p.goto('http://127.0.0.1:5864/forma-looks.html')
+const snap=async (n)=>{
+ await p.locator('#status').waitFor({state:'hidden'})
+ await p.waitForTimeout(500)
+ await p.screenshot({path:n+'.png',fullPage:true,animations:'disabled',timeout:90000});console.log('saved',n)
+}
+const push=async (sel,i=0)=>await p.locator(sel).nth(i).click()
+await p.locator('.card img').first().waitFor()
+await snap('lookbook')
+await push('#chooser button',1);await snap('longbook')
+await push('#chooser button',2);await snap('upperbook')
+await push('#chooser button',0)
+console.log('images',await p.locator('.card img').count(),'refs', await p.locator('#references a').count())
+await push('.card',0)
+await p.locator('#edit').waitFor()
+await p.locator('#status').waitFor({state:'hidden'})
+await push('#tabs button',3)
+await snap('shopSkin')
+await p.setViewportSize({width:1060,height:750})
+await p.waitForTimeout(500)
+await p.mouse.move(360,370);await p.mouse.down();await p.mouse.move(440,337,{steps:2});await p.mouse.up()
+await push('#light')
+await snap('lightB')
+await push('#light')
+await snap('lightC')
+await push('#spin')
+await p.waitForTimeout(550)
+await push('#spin')
+await push('#fit')
+await push('#home')
+console.log('returned', await p.locator('.card').count(),'errors',errors.length)
+if(errors.length)process.exitCode=1
+}finally{await b.close()}
+})()

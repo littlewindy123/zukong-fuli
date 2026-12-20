@@ -1,0 +1,7 @@
+<dialog id="sideBySide" aria-labelledby="compareHeading">
+ <div id="modalTitle">
+   <div><h2 id="compareHeading">足型对照</h2><p>同一机位和比例，保留自然甲色，去掉足饰。</p></div>
+   <button id="leaveCompare" aria-label="关闭对照">@x@</button>
+ </div>
+ <div id="compareList"></div>
+</dialog>

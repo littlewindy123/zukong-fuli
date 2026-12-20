@@ -1,0 +1,69 @@
+#originalSide,#frameLabels,#peek{display:none}
+#poseSwitch{padding:0 18px;width:auto;min-width:0;white-space:nowrap;font-size:14px;letter-spacing:1px}
+.refpose #gallery{background:radial-gradient(ellipse at 50% 33%,#544942,#2b2625 74%,#252120)}
+.refpose #shade,.refpose #caption,.refpose #loop,.refpose #echo{display:none}
+.refpose #originalSide,.refpose #stage,.refpose #plate{
+ display:block;position:absolute;inset:auto;top:var(--pose-y);height:var(--pose-h);
+ width:var(--pose-w);left:calc(50% + var(--pose-x));overflow:hidden;border-radius:5px;
+ background:#71645f;box-shadow:0 3px 32px #130f0d35
+}
+.refpose #originalSide{left:calc(50% - var(--pose-gap) - var(--pose-w));background:#423932}
+.refpose #plate[hidden]{display:none}
+#originalPhoto{display:block;position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;pointer-events:none}
+.refpose #frameLabels{
+ display:grid;position:absolute;left:calc(50% - var(--pose-gap) - var(--pose-w));top:calc(var(--pose-y) - 30px);
+ grid-template-columns:repeat(2,var(--pose-w));gap:calc(var(--pose-gap)*2);color:#f9efe6;
+ line-height:20px;font-size:13px;letter-spacing:.55px;white-space:nowrap;pointer-events:none
+}
+.refpose #angleName{color:#ead5bc}
+.refpose #frameLabels>div{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.refpose #poseSwitch{box-shadow:inset 0 0 0 1px #f7e3d580;color:#fff5e6}
+.refpose #camera button,.refpose #poseSwitch,.refpose #openProofs,.refpose .toggle{background-color:#322b28b3}
+.refpose.quiet.ready:not(.clean) #guide{opacity:.72}
+.refpose #guide{letter-spacing:1px}
+.refpose.solo-pose #frameLabels{left:calc(50% - var(--pose-w)/2);grid-template-columns:1fr;max-width:calc(var(--pose-w) - 78px);font-size:12px;top:calc(var(--pose-y) - 26px)}
+.refpose.solo-pose:not(.peeking) #referenceName,.refpose.solo-pose.peeking #angleName{display:none}
+.refpose.solo-pose #originalSide{left:calc(50% - var(--pose-w)/2);visibility:hidden}
+.refpose.solo-pose.peeking #originalSide{visibility:visible;z-index:2}
+.refpose.solo-pose #peek{
+ display:flex;position:absolute;right:calc(50% - var(--pose-w)/2);top:calc(var(--pose-y) - 30px);
+ font-size:12px;height:24px;padding:0 9px;border-radius:4px;background:#ffffff20;
+}
+.refpose.clean #frameLabels,.refpose.clean #peek{display:none}
+.refpose #plate{box-shadow:none}
+.refpose #originalSide{pointer-events:none}
+@media(max-width:930px){
+ #poseSwitch{padding:0 12px;font-size:13px}
+ .refpose #guide{display:none}
+}
+@media(max-width:720px){
+ #poseSwitch{font-size:12px;letter-spacing:0;padding:0 9px}
+ .brand b{display:none}
+ header .actions{gap:5px}
+ .refpose #frameLabels{font-size:12px}
+}
+@media(max-width:510px){
+ #poseSwitch{font-size:11px;padding:0 8px}
+ .brand span{font-size:26px}
+ #expand{display:none}
+ header .actions{gap:4px}
+}
+@media(max-width:380px){
+ .brand span{font-size:23px}
+ #info{display:none}
+}
+@media(max-height:530px){
+ .refpose #frameLabels{font-size:11px;line-height:15px;top:calc(var(--pose-y) - 20px)}
+ .refpose.solo-pose #peek{top:calc(var(--pose-y) - 24px);height:19px;font-size:10px}
+}
+
+.refpose #volumes .tile:nth-child(3){background:#493e38}
+.refpose #volumes .tile:nth-child(3) img{object-fit:contain}
+.refpose #viewport:focus-visible{outline:1px solid #ffffff38;outline-offset:-1px}
+.refpose .tile{opacity:.87}
+.refpose .tile[aria-current=true]{opacity:1}
+@media(max-height:530px) and (min-width:680px){.refpose #guide{display:none}}
+
+.refpose:not(.ready) #angleName{color:#f4d4b3}
+.refpose:not(.ready) #angleName::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 7px 2px 0}
+@media(max-width:430px){.refpose:not(.ready) #angleName{font-size:11px;letter-spacing:0}}

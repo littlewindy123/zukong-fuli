@@ -1,0 +1,40 @@
+ function createGuides(row,card){
+  const [W,H]=card.size
+  const coords=card.points
+  const root='http://www.w3.org/2000/svg'
+  function guide(pane,j){
+   const el=document.createElementNS(root,'svg')
+   el.setAttribute('viewBox','0 0 '+W+' '+H)
+   el.classList.add('match-guides')
+   el.setAttribute('aria-hidden','true')
+   for(const v of coords){
+    const [x,y]=v
+    const px=v[j*2],py=v[j*2+1]
+    const line=document.createElementNS(root,'line')
+    for(const [name,value] of Object.entries({x1:x,y1:y,x2:px,y2:py}))line.setAttribute(name,value)
+    if(j!==0)el.append(line)
+    for(const kind of (j===0?[0]:[1,0])){
+     const dot=document.createElementNS(root,'circle')
+     for(const [name,value] of Object.entries({cx:kind?px:x,cy:kind?py:y,r:kind?4.2:1.72}))dot.setAttribute(name,value)
+     dot.setAttribute('class',kind?'projected-mark':'source-mark')
+     el.append(dot)
+    }
+   }
+   pane.append(el)
+  }
+  ;['.from','.pair-img.prior','.to'].forEach((k,j)=>guide(row.querySelector(k),j))
+  const average=j=>(coords.reduce((s,v)=>s+Math.hypot(v[j]-v[0],v[j+1]-v[1]),0)/coords.length).toFixed(1)
+  const button=row.querySelector('.see-positions')
+  const desc=row.querySelector('.measure')
+  button.onclick=()=>{
+   const on=!panel.classList.contains('mark-positions')
+   panel.classList.toggle('mark-positions',on)
+   for(const r of rows){
+    const b=r.row.querySelector('.see-positions')
+    b.setAttribute('aria-pressed',String(on));b.textContent=on?'隐藏标点':'显示标点'
+   }
+   sizeToView();jump(cardIndex)
+  }
+  const cardIndex=cards.indexOf(card)
+  desc.innerHTML='<b>甲面位置</b><span>黄点为原图手工标记，白圈为模型投影。本组 '+coords.length+' 个点的平均距离从 '+average(2)+' 降到 '+average(4)+' 像素，按原图 '+W+' × '+H+' 计算。仅衡量这些点的摆位。</span>'
+ }

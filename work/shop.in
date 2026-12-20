@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Forma · 露趾凉鞋穿搭室</title><link rel="icon" href="data:,"><style>/*CSS*/</style></head>
+<body><header><a id="logo" href="#home" aria-label="回到穿搭图册"><i>Forma</i><span>穿搭室</span></a>
+<div id="topIntro"><span>鞋履系列</span><b>01</b> <em>/</em> <span>夏日凉鞋</span></div>
+<nav id="topEdit" hidden><button id="home">@layout-grid@ 图册</button><button id="undo" aria-label="撤销" title="撤销">@arrow-back-up@</button><button id="redo" aria-label="重做" title="重做">@arrow-forward-up@</button><button id="reset">@restore@<span>重置本套</span></button><button id="save" class="primary">@download@<span>导出图片</span></button></nav>
+</header>
+<main id="book">
+<div class="intro"><div><div class="kicker">SUMMER &nbsp; / &nbsp; 01</div><h1>露趾凉鞋图册</h1></div>
+<div id="chooser" class="rail"><button>鞋履近景</button><button>完整穿搭</button><button>俯看鞋面</button></div></div>
+<div id="cards"></div>
+<div class="caption"><span>@rotate-360@ 点入任意一套，旋转 3D 模型、换装或调整腿脚。</span><span>五套成人虚拟穿搭，赞数来自筛选时的抖音作品。</span></div>
+<details id="sources"><summary>查看穿搭参考与制作说明 @chevron-down@</summary><p>图册展示由同一网页渲染器生成的静态预览。进入编辑器后可实时查看模型，默认主灯随水平视角转动，拖动和静止时使用相同的照明与画质。使用 Humanoit 足型系统、Epic 身体网格和皮肤纹理，仅供本机试用。鞋型和配饰参考下列公开作品的可见画面。脸部和身份信息未用于建模，腿型、裙装和被遮挡部分为原创搭配。原作链接可能播放声音。</p><div id="references"></div></details>
+</main>
+<main id="edit" hidden>
+<section id="stage"><canvas id="viewport" aria-label="双腿穿搭三维模型"></canvas>
+<div id="status" hidden>正在准备模型…</div>
+<div class="float" id="switch"></div>
+<button id="light" title="切换光线，在肤色与甲色中可调整补光">@sun@ <span>跟随柔光</span></button><div id="toolrow"><button id="fit" title="居中">@focus-2@</button><button id="minus" title="缩小">@minus@</button><button id="plus" title="放大">@plus@</button><button id="spin" title="自动旋转">@rotate-360@</button></div>
+<button id="perform" title="播放或暂停足部动作">@player-play@<span>播放动作</span></button><div id="views" class="rail"><button>近景</button><button>全貌</button><button>俯视</button><button>侧面</button><button>腿型</button></div>
+<div id="instructions">拖动旋转 &nbsp; · &nbsp; 滚轮缩放 &nbsp; · &nbsp; 右键平移</div>
+</section>
+<aside><div class="sideHead"><div class="kicker" id="count"></div><h2 id="title"></h2><p id="desc"></p></div>
+<div id="tabs"><button>鞋饰</button><button>裙袜</button><button>腿脚</button><button>肤色与甲色</button><button>动作</button></div>
+<div id="settings"></div>
+<div class="note">按数字键 1–5 切换穿搭。调整会自动保存在本机浏览器中。</div>
+</aside></main>
+<div id="notify" hidden role="status"></div>
+<script id="photos" type="application/json">/*CACHE*/</script>
+<script>/*EARLY*/</script><script>/*APP*/</script></body></html>

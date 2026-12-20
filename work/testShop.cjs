@@ -1,0 +1,48 @@
+const {chromium}=require('playwright'),fs=require('fs')
+;(async()=>{
+const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+try{
+const p=await b.newPage({viewport:{width:1550,height:870},acceptDownloads:true})
+p.setDefaultTimeout(90000)
+p.on('pageerror',e=>console.log('PAGE:',e));p.on('console',e=>{if(e.type()==='error')console.log('ERROR:',e.text().slice(0,1700))})
+await p.goto(require('url').pathToFileURL(require('path').resolve('../outputs/forma-looks.html')).href)
+const snap=async (n,stationary=false)=>{
+ if(stationary){await p.locator('#status').waitFor({state:'hidden'});await p.waitForTimeout(660)}
+ await p.screenshot({path:n+'.png',fullPage:true,animations:'disabled',timeout:90000});console.log('saved',n)
+}
+const push=async (sel,i=0)=>{await p.locator(sel).nth(i).click();console.log('clicked',sel,i)}
+await p.locator('.card img').first().waitFor()
+await snap('lookbook')
+await push('#chooser button',1);await snap('longbook')
+await push('#chooser button',2);await snap('upperbook')
+await push('#chooser button',0);await push('.card',0)
+await snap('shopEditor',true)
+await push('#tabs button',3);await snap('shopSkin',true)
+if(process.argv[2]==='quick')return
+await push('#plus');await push('#plus')
+await snap('shopZoom',true)
+const dl=p.waitForEvent('download')
+await push('#save')
+await (await dl).saveAs('detailed.png')
+console.log('exported')
+await push('#views button',3);await snap('shopSide',true)
+await push('#tabs button',1)
+await push('[data-key="sock"][data-value="1"]');await snap('shopSock',true)
+await push('#views button');await snap('shopSockNear',true)
+await push('#undo')
+await push('#tabs button',2)
+await p.locator('#width').focus();await p.keyboard.press('ArrowRight')
+await snap('shopSize',true)
+await push('#reset')
+await push('#home')
+await p.setViewportSize({width:390,height:842})
+await snap('mobileShop')
+await push('.card',2)
+await snap('mobileLook',true)
+await push('#tabs button',1)
+await snap('mobileFull',true)
+await push('#switch button',3);await push('#views button',0)
+await snap('mobileLook2',true)
+console.log('ok')
+}finally{await b.close()}
+})()

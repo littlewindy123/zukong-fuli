@@ -1,0 +1,9 @@
+<section id="gallery" hidden aria-label="五款足型对照">
+<header><div class="brand">@stack-2@ Forma <span>足型工作室</span></div><button id="backToEdit">进入编辑器 @arrow-right@</button></header>
+<div class="wrap5">
+<h1>五款足型对照</h1>
+<p>参考五条抖音高赞作品的可见特征设计。尺寸、足弓与遮挡部分为估算，模型仅供本机预览。</p>
+<div class="controls5"><div id="boardAngles"><button>斜上方</button><button>俯视</button><button>内侧</button><button>趾部</button></div><button id="uniform">@contrast@ 统一肤色与甲色</button><span id="progress" role="status"></span></div>
+<div id="grid5"></div>
+<div class="foot5"><span>选择模型进入 3D 编辑器，可用数字键 1–5 切换。</span><span>赞数取自筛选时的抖音页面。点击账号会打开原作，可能有声音。</span></div>
+</div></section>

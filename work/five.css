@@ -1,0 +1,34 @@
+
+#gallery[hidden]{display:none!important}
+#gallery{position:fixed;inset:0;overflow:auto;z-index:12;background:#f6f7f9}
+#gallery header{height:68px}#backToEdit{background:var(--blue);color:white;padding:0 17px}#backToEdit:hover{background:#2846cb}
+.wrap5{margin:auto;max-width:1610px;padding:clamp(20px,4vh,55px) 3.6% 30px}
+.wrap5 h1{font-size:30px;letter-spacing:-.7px;margin:0}.wrap5 p{margin:7px 0 23px;color:#616776;font-size:14px}
+.controls5,#boardAngles,.footlinks,.foot5,#choose{display:flex;align-items:center;gap:6px}
+.controls5{margin-bottom:18px;gap:14px;flex-wrap:wrap}#boardAngles,#choose{border:1px solid #dfe3ed;background:#fff;padding:3px;border-radius:12px}
+#boardAngles button,#choose button{height:31px;min-width:65px;border-radius:8px;font-size:13px}
+#boardAngles button.active,#choose button.active{background:#273048;color:white}
+#uniform,#compare{background:#e7ecff;color:#3951c1;font-size:13px}#uniform.active,#compare:hover{background:var(--blue);color:white}
+#progress{margin-left:auto;font-size:13px;color:#656c7c}
+#grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(9px,1vw,21px)}
+#grid5 article{background:white;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0;border:1px solid #dee2ea;box-shadow:0 3px 7px #232f5005;transition:border-color .17s}
+#grid5 article:hover{border-color:#9cafe7}
+.study,.study:disabled{display:block;position:relative;width:100%;height:auto;padding:0;text-align:left;white-space:normal;opacity:1}
+.study:hover{background:white}.study b{position:absolute;top:14px;left:16px;color:#636b7d;font:600 13px 'Segoe UI',sans-serif;letter-spacing:1px}
+.study span{display:block;width:100%;background:radial-gradient(ellipse at 49% 49%,#fffdfa,#e9eaf0 92%);overflow:hidden}
+.study img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .25s}.study:enabled:hover img{transform:scale(1.035)}
+.study strong{font-size:18px;display:inline-block;margin:16px 0 0 16px;letter-spacing:.2px}
+.study small{font-size:13px;display:block;margin:4px 16px 8px;color:#717887;font-variant-numeric:tabular-nums}
+.study em{float:right;margin:20px 15px 0 0;font-size:12px;font-style:normal;color:#606a82}
+.proof{padding:0 16px 15px;line-height:1.75;font-size:13px;color:#4f5666;flex:1}
+.footlinks{justify-content:space-between;border-top:1px solid #eef0f4;margin:0 14px;padding:10px 0}
+.footlinks a,#sourceNote a{color:#586277;text-decoration:none;font-size:12px}.footlinks a:hover,#sourceNote a:hover{text-decoration:underline}
+.enter{font-weight:600;color:var(--blue);font-size:13px;padding:0 7px;height:30px}
+.foot5{justify-content:space-between;margin-top:21px;color:#676f80;font-size:12px;flex-wrap:wrap}
+#choose{margin-bottom:15px;gap:2px}#choose button{min-width:0;flex:1;font-weight:600}#choose button.active{background:var(--blue)}
+#sourceNote{font-size:12px;color:#636b79;line-height:1.7;margin:0 0 14px}#sourceNote a{color:var(--blue);white-space:nowrap}
+#studyName{font-size:18px}aside .head{margin-bottom:7px}#compare{margin-right:12px}.colors{gap:10px}.swatch{height:27px;width:27px}
+@media(max-width:1130px){.study em{float:none;display:block;margin:4px 16px}.study strong{font-size:16px}.wrap5{padding:23px 2%}.footlinks{margin:0 8px}.enter{padding:0 3px}}
+@media(max-width:940px){#grid5{grid-template-columns:repeat(3,minmax(0,1fr))}.study em{float:right;margin:19px 14px 0 0}}
+@media(max-width:760px){#grid5{grid-template-columns:repeat(2,minmax(0,1fr))}#compare span,#progress{display:none}#compare{padding:0 8px;margin:0}#gallery header{height:55px}.wrap5{padding:18px 14px}.wrap5 h1{font-size:22px}.wrap5 p{font-size:12px;margin:6px 0 13px}.controls5{gap:8px;margin-bottom:12px}#choose{margin-bottom:9px}#boardAngles button{min-width:52px}#sourceNote{margin-bottom:9px}}
+@media(max-width:490px){.study em{float:none;display:block;margin:4px 10px}.study strong{margin:10px 10px 0}.study small{margin:4px 10px 7px;font-size:12px}.study b{left:10px;top:10px}.proof{padding:0 10px 10px;font-size:12px}.footlinks{gap:1px}.footlinks a{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.enter{font-size:12px}.group{gap:1px}#boardAngles{width:100%}#boardAngles button{flex:1}#uniform{height:31px;font-size:12px}.foot5{display:block}.foot5 span{display:block}#reset{padding:0 6px}.brand{font-size:18px}header{padding:0 7px}}

@@ -1,0 +1,20 @@
+const {chromium}=require('playwright'),assert=require('assert')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true,args:['--disable-webgl','--mute-audio']})
+ try{
+  const p=await b.newPage({viewport:{width:880,height:746}})
+  await p.goto('http://127.0.0.1:5864/forma-feet.html#reference/5/trio')
+  const panel=p.locator('#proofs')
+  assert(await panel.isVisible())
+  assert((await p.locator('.proof-piece').count())===5)
+  await p.locator('.visit').last().click()
+  await p.waitForFunction(()=>window.portraitUI?.failed===true,null,{timeout:14000})
+  const text=await p.locator('#angleName').innerText()
+  console.log(text)
+  assert(text.includes('静帧预览'))
+  assert(await p.locator('#poster').isVisible())
+  await p.locator('#openProofs').click()
+  assert(await panel.isVisible())
+  console.log('Fallback and comparisons',await p.locator('#proof-tabs [aria-current=true]').innerText())
+ }finally{await b.close()}
+})()

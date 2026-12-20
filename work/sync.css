@@ -1,0 +1,131 @@
+#openSync{gap:7px;height:100%;padding:0 14px 0 12px;font-size:13px;letter-spacing:1px}
+#openSync:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:1px;background:#fff5}
+#openSync svg{width:17px;stroke-width:1.7}
+#syncDialog{--accent:#f5c7ac;--minor:#c4b4a9;--line:#ffffff25;--margin:clamp(24px,3.4vw,75px);--gap:clamp(12px,1.5vw,30px);--bar:41px;--s:14px;position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;padding:max(15px,env(safe-area-inset-top)) var(--margin) max(15px,env(safe-area-inset-bottom));background:#201c1b;color:#faf5f0;border:0;outline:none;margin:0;overflow:hidden;font-size:var(--s);font-variant-numeric:tabular-nums}
+#syncDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;row-gap:clamp(11px,2.1vh,25px)}
+#syncDialog::backdrop{background:#201c1b}
+#syncDialog button{border-radius:40px;gap:7px;min-width:var(--bar);height:var(--bar);font-weight:400}
+#syncDialog button:hover{background:#ffffff17}
+#syncDialog button[aria-pressed=true]{color:var(--accent);background:#ffffff10}
+#syncDialog svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:19px}
+#syncVideo{position:absolute;left:0;top:0;width:2px;height:2px;pointer-events:none;opacity:0}
+.syncBar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:11px}
+.syncLogo,.syncActions,#syncTabs,.syncTransport,.syncSettings,.syncDeck,.syncMeta,#cueMarks,.syncLabel{display:flex;align-items:center}
+.syncLogo{gap:19px;white-space:nowrap}
+.syncLogo em{font:italic 31px Georgia,serif;letter-spacing:-1px}
+.syncLogo span{color:#e6dbd5;border-left:1px solid var(--line);padding-left:19px;letter-spacing:2px;line-height:1.2}
+.syncActions{justify-self:end;gap:12px}
+#syncDialog #syncTo3d{padding:0 17px;background:#ede3d9;color:#271b15}
+#syncDialog #syncTo3d:hover{background:#fff7ef}
+#syncExit{border:1px solid var(--line)}
+#syncTabs{gap:3px;border:1px solid var(--line);border-radius:42px;padding:3px}
+#syncTabs button{height:calc(var(--bar) - 5px);gap:8px;color:var(--minor);letter-spacing:.5px;padding:0 clamp(11px,1.5vw,28px)}
+#syncTabs i{font:italic 13px Georgia,serif}
+#syncDialog #syncTabs button[aria-current=true]{background:#5b4b42;color:#fff5e8}
+#syncBoard{position:relative;width:100%;height:100%;display:flex;justify-content:center;align-items:center;min-height:0;min-width:0}
+.syncSet{display:flex;align-items:center;justify-content:center;gap:var(--gap)}
+.syncPane{width:var(--panelW);flex:none}
+.syncLabel{height:32px;justify-content:space-between;gap:5px;white-space:nowrap;padding:0 1px 9px}
+.syncLabel strong{font-weight:500;letter-spacing:1.8px}
+.syncLabel span{color:var(--minor);font-size:12px;letter-spacing:.6px}
+.syncPane canvas{display:block;width:100%;height:var(--panelH);border-radius:9px;background:#342d29;cursor:pointer;touch-action:none}
+#syncBoard.macroTake canvas{cursor:grab}
+#syncBoard.macroTake canvas:active{cursor:grabbing}
+#syncStatus{position:absolute;padding:10px 20px;background:#201c1bc9;border-radius:32px;pointer-events:none}
+.syncFoot{width:min(100%,1220px);justify-self:center;min-width:0}
+.syncMeta{min-height:28px;gap:15px}
+#syncName{font-weight:500;letter-spacing:1px}
+#syncNote{font-size:13px;color:var(--minor)}
+#cueMarks{gap:6px;margin-left:auto}
+#syncDialog #cueMarks button{padding:0 11px;height:27px;border:1px solid var(--line);font-size:12px;color:#eee0d5}
+#syncDialog #cueMarks button.active{border-color:#eab896b0;color:var(--accent)}
+.syncSeek{height:34px;position:relative;display:flex;align-items:center;margin:0 5px}
+#syncRange{-webkit-appearance:none;appearance:none;margin:0 -5px;width:calc(100% + 10px);height:32px;background:none;padding:0;outline-offset:1px;cursor:pointer;position:relative;z-index:1}
+#syncRange::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:linear-gradient(to right,var(--accent) 0 var(--at),#514743 var(--at) 100%)}
+#syncRange::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#fff6ec;border-radius:50%;margin-top:-4px;box-shadow:0 1px 4px #170d0d77}
+#syncMarks{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;z-index:2}
+#syncMarks i{position:absolute;width:2px;height:8px;background:#fff1dcb8}
+.syncDeck,.syncLabel{justify-content:space-between}
+.syncTransport{gap:4px}
+#syncDialog #syncPlay{border:1px solid #fff3;background:#fff4e9;color:#241c19}
+#syncPlay .pauseTake{stroke-width:3.1}
+#syncPlay .playTake{fill:currentColor}
+#syncPlay[data-play=true] .playTake,#syncPlay[data-play=false] .pauseTake{display:none}
+#syncClock{font-size:13px;margin-left:14px;color:var(--minor);letter-spacing:1px;white-space:nowrap}
+.syncSettings{gap:6px}
+.syncSettings button{padding:0 14px}
+#syncDialog #syncSpeed{border:1px solid var(--line);min-width:73px}
+@media(max-width:1000px){
+ #syncTabs i{display:none}
+ #syncTabs button{padding:0 16px}
+ .syncLogo{gap:12px}.syncLogo span{padding-left:12px}
+ #syncDialog{--s:13px;--margin:22px}
+ .syncSettings button{padding:0 12px}
+ #syncNote{font-size:12px}
+}
+@media(max-width:805px){
+ #syncDialog{--margin:16px;--bar:37px;--gap:12px;--s:13px}
+ .syncLogo em{font-size:27px}
+ .syncLogo span{display:none}
+ #syncTabs button{padding:0 12px}
+ #syncNote{display:none}
+ .syncActions{gap:7px}
+ #syncDialog #syncTo3d{padding:0 13px}
+ #syncClock{margin-left:8px}
+ .syncSettings{gap:4px}
+ .syncSettings button{padding:0 9px}
+}
+@media(max-width:690px) and (orientation:portrait){
+ #syncDialog[open]{grid-template-rows:auto minmax(0,1fr) auto;row-gap:11px}
+ .syncBar{grid-template-columns:1fr 1fr}
+ .syncLogo span{display:inline;font-size:12px}
+ #syncTabs{grid-row:2;grid-column:1 / -1;justify-content:space-between;width:100%}
+ #syncTabs button{flex:1;padding:0 6px}
+ .syncSet{flex-direction:column;gap:var(--gap)}
+ .syncLabel{height:24px;padding:0 0 5px}
+ .syncLabel span{font-size:11px;letter-spacing:0}
+ #syncDialog #cueMarks button{padding:0 9px;height:26px}
+ .syncMeta{gap:6px}
+ #syncClock{display:none}
+ .syncTransport{gap:0}
+ .syncSettings span{display:none}
+ #syncDialog #syncSpeed{min-width:54px}
+ .syncSettings{gap:1px}
+ .syncSettings button{padding:0 6px}
+ .syncSeek{height:30px}
+}
+@media(max-width:375px){
+ #syncDialog{--margin:10px;--bar:34px;--s:12px}
+ .syncLogo span{display:none}
+ #syncDialog #cueMarks button{padding:0 7px}
+}
+@media(max-height:620px) and (orientation:landscape){
+ #syncDialog{--bar:32px;--s:12px;padding-top:7px;padding-bottom:6px;--margin:16px}
+ #syncDialog[open]{row-gap:6px}
+ .syncLabel{height:23px;padding:0 1px 4px}
+ .syncLabel span{font-size:11px}
+ .syncMeta{min-height:22px}
+ #syncDialog #cueMarks button{height:23px}
+ .syncLogo em{font-size:23px}
+ .syncSeek{height:24px}
+ #syncDialog #syncTo3d{padding:0 10px}
+ #syncTabs button{padding:0 9px}
+ .syncSettings button{padding:0 8px}
+ .syncLogo span{display:none}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .syncMeta,#syncClock,.syncSettings span{display:none}
+ .syncFoot{display:grid;grid-template-columns:minmax(50px,1fr) auto;align-items:center;column-gap:13px}
+ .syncDeck{gap:8px}
+ #syncDialog #syncSpeed{min-width:55px}
+}
+@media(max-width:595px) and (orientation:landscape){
+ .syncLogo{display:none}.syncBar{grid-template-columns:1fr auto}
+ #syncTabs{justify-content:space-around}
+}
+@media(max-width:680px),(max-height:610px){#openSync{padding:0 10px;font-size:12px;gap:5px}#openSync svg{width:15px}}
+@media(max-width:365px){#openSync svg{display:none}}
+
+
+body:has(#tempo) #tempo{min-width:var(--button);font-size:12px}
+#syncDialog:focus{outline:none}

@@ -1,0 +1,5 @@
+#bare{position:absolute;right:23px;top:106px;font-size:12px;color:#515971;height:32px;padding:0 12px}#bare.active{background:#26314b;color:white}#boardAngles button{min-width:0;padding:0 15px}#views{max-width:99%;white-space:nowrap}#views button{padding:0 12px}.tabs button{flex:1}#gallery .study strong{font-size:17px}.wrap5 p{max-width:900px}#progress{font-size:12px}#gallery .study em{color:#737b8b}.controls5{gap:9px}.foot5{margin-bottom:10px}
+@media(max-width:1110px){#views button{padding:0 8px}.study strong{margin-left:12px}.proof{padding:0 12px 10px}}
+@media(max-width:880px){#progress{display:none}#views button{padding:0 5px;font-size:12px}#views svg{display:none}}
+@media(max-width:760px){#bare{right:8px;top:68px;font-size:11px;padding:0 8px;height:28px}#boardAngles{width:100%;gap:1px}#boardAngles button{padding:0 5px;flex:1}#views button{padding:0 7px}.study strong{font-size:15px!important}}
+@media(max-width:390px){#views button{padding:0 5px}#views{gap:0}}

@@ -1,0 +1,75 @@
+ function blossom(side,surface,nail,ix){
+  const {max,min}=nail
+  const axis=.5*(max.x+min.x)
+  const x=axis+(ix?7.05:13.4),z=min.z-(ix?9.85:9.62)
+  const bed=surface.top(x,z)||V(x,max.y-1,z)
+  const center=bed.clone().add(V(.52,1.93,.06))
+  const mesh=piece(side,4),{bead,grid,tube}=mesh
+  const normal=V(ix?.317:.568,.88,.053).normalize()
+  const along=V(1,-normal.x/normal.y,0).normalize()
+  const away=along.clone().cross(normal).normalize()
+  const f=ix?.893:1.025
+  const local=(u,v,w)=>center.clone().addScaledVector(along,u).addScaledVector(normal,v).addScaledVector(away,w)
+  const cuff=surface.top(axis,z-1.1)||V(axis,max.y,z)
+  tube(pale,t=>V(axis+13.97*cos(t*tau),cuff.y-11.4+12.06*sin(t*tau),z-1.31+1.5*cos(t*tau)),.42,52,V(0,0,1))
+  tube(pale,t=>cuff.clone().lerp(center,t).add(V(0,.41*sin(Math.PI*t),0)),.64,12,V(0,0,1))
+  for(let j=0;j<5;j++){
+   const a=tau*(j/5+(ix?.05:.13))+[0,.052,-.065,.03,-.034][j]
+   const R=[19.6,19.3,18,20.3,18.4][j]*f
+   function leaf(s,t){
+    const u=s*2-1,q=t*Math.PI,edge=sin(q)
+    const w=R*.51*u*Math.sqrt(Math.max(0,edge))*(.375+t)
+    const r=R*(.027+t*1.01-.045*Math.exp(-18*u*u)*t+.024*t*sin(5*u+3*j))
+    const wave=.41*sin(u*7.7+j)+.33*sin(u*14+t*1.1+j)
+    const lift=.4+2.42*t+2.2*t*t+.67*t*j/5+1.51*u*u*edge+wave*t+.59*Math.cos(3.4*j)*w*.25
+    return local(r*cos(a)-w*sin(a),lift,r*sin(a)+w*cos(a))
+   }
+   grid(j===1||j===3?ivory:petal,24,24,leaf)
+   for(let l of [0,1])tube(pearl,t=>leaf(l,.05+.93*t),.157,24,normal,5)
+   for(let l of [.24,.5,.76])tube(ivory,t=>leaf(l,.035+.789*t),.102,22,normal,5)
+   for(let k=-1;k<=1;k++){
+    const h=a+k*.36
+    const r=(k===0?6.22:4.33)*f
+    const point=local(r*cos(h),k===0?5.26:4.72,r*sin(h))
+    tube(pale,t=>center.clone().lerp(point,t),.187,6,along,5)
+    bead(k===0?pale:gold,point,k===0?.965:.664)
+    bead(pearl,point.clone().addScaledVector(normal,.51),.351)
+   }
+  }
+  bead(pale,local(0,1.91,0),3.68,2.61,3.68)
+  bead(pearl,local(0,4.06,0),2.207)
+  for(let k=0;k<9;k++)bead(k%3?pearl:pale,local(3.35*cos(tau*k/9),3.05,3.35*sin(tau*k/9)),.84)
+  mesh.finish()
+ }
+ function curvedLink(side,surface,A,B,crown,mat,count,r,drift=0){
+  const samples=surface.line(A,B,drift,crown)
+  if(samples.length<4)return
+  const work=piece(side,null,samples)
+  miniChain(work,laceCurve(samples),mat,count,r,V(0,1,1))
+  work.finish()
+  return laceCurve(samples)
+ }
+ function sunDisk(side,surface){
+  const seat=surface.anchor(-21.8,56,2.26)
+  if(!seat)return
+  const c=seat.v.clone()
+  const v=V(1,.19,.06).normalize(),w=v.clone().cross(seat.n).normalize()
+  const normal=w.clone().cross(v).normalize()
+  const rim=(a,r,h=0)=>c.clone().addScaledVector(v,r*cos(a)).addScaledVector(w,r*sin(a)).addScaledVector(normal,h)
+  const medallion=piece(side,null,[seat])
+  const ivoryGold=pick(0xffe6b2,.41,.23,1.72)
+  ivoryGold.emissive.setHex(0xffeba7);ivoryGold.emissiveIntensity=.15
+  medallion.grid(ivoryGold,68,10,(u,t)=>rim(tau*u,9.05*t,.55+.74*(1.-t*t)),true)
+  medallion.grid(gold,62,3,(u,t)=>rim(tau*u,9.37,1.1*t-.67),true)
+  medallion.grid(pale,62,3,(u,t)=>rim(tau*u,9.25*t,-.67),true)
+  medallion.tube(pale,u=>rim(tau*u,9.35,.58),.83,60,normal,9)
+  medallion.tube(pale,u=>rim(tau*u,8.01,.78),.286,54,normal)
+  for(let k=0;k<29;k++)medallion.bead(k%2?pearl:pale,rim(k*tau/29,8.75,.935),.427)
+  for(let k=0;k<9;k++){
+   medallion.tube(ivoryGold,u=>rim((k+u)*tau/9,1.62+4.79*sin(Math.PI*u),1.44),.464,12,normal,5)
+   medallion.bead(pale,rim((k+.5)*tau/9,6.94,1.28),.314)
+  }
+  medallion.bead(pearl,c.clone().addScaledVector(normal,1.42),1.37)
+  medallion.finish()
+  return c
+ }

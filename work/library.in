@@ -1,0 +1,17 @@
+<div id="repertoireTools">
+ <button id="chooseMove" aria-haspopup="dialog" title="动作库（K）">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6M8 5v14M13 2v20M18 6v12M23 10v4"/></svg><span>动作</span><strong id="moveName">舒展收回</strong><svg viewBox="0 0 18 18" stroke="currentColor" fill="none" aria-hidden="true"><path d="m4.5 7 4.5 4.5L13.5 7"/></svg>
+ </button>
+ <button id="nextMove" aria-label="下一个动作" title="下一个动作（N）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 11 7-11 7zM19 5v14"/></svg></button>
+ <button id="openSync" title="原片与三维同步播放（V）" aria-label="动作对照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M12 4v16M6 9l3 3-3 3zM16 9l3 3-3 3z"/></svg><span>动作对照</span></button>
+</div>
+<dialog id="motionLibrary" aria-labelledby="sheetHeadline">
+ <div class="libHead"><div><small>FORMA　 /　 MOTION</small><h2 id="sheetHeadline">动作库</h2></div>
+ <button id="leaveMotion" title="返回展示" aria-label="关闭动作库">@x@</button></div>
+ <div id="motionTabs" role="group" aria-label="动作分类"></div>
+ <button id="bookRecital" hidden><svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"><circle cx="13" cy="13" r="10.8"/><path d="M11 8.6 17.6 13 11 17.4z" fill="currentColor" stroke-width=".9"/></svg>
+<span>连播收藏</span><i></i></button>
+ <div id="motionItems"></div>
+ <p id="libNote"></p>
+ <button id="moveCycle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8a8.5 8.5 0 0 0-15-2M20 3v5h-5M4 16a8.5 8.5 0 0 0 15 2M4 21v-5h5"/></svg><span>同一款连续换动作</span><i></i></button>
+</dialog>

@@ -1,0 +1,9 @@
+<section id="gallery" hidden aria-label="原创腿型与足型">
+<header><div class="brand">@stack-2@ Forma <span>形态工作室</span></div><button id="backToEdit">进入编辑器 @arrow-right@</button></header>
+<div class="wrap5">
+<h1>腿型与足型</h1>
+<p>五款原创成年女性模型，采用相同的镜头与光线。点击任意一款，旋转查看或调整细节。</p>
+<div class="controls5"><div id="boardAngles"><button>近景</button><button>俯视</button><button>内侧</button><button>趾部</button><button>小腿</button><button>大腿</button></div><button id="uniform">@contrast@ 统一肤色与甲色</button><span id="progress" role="status"></span></div>
+<div id="grid5"></div>
+<div class="foot5"><span>数字键 1–5 切换款式，编辑记录保存在本机浏览器。</span><span>尺寸为设计值 · 仅供本机预览</span></div>
+</div></section>

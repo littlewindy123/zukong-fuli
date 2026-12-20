@@ -1,0 +1,44 @@
+<dialog id="proofs" aria-labelledby="proofHeading" data-view="trio">
+ <div class="proof-top">
+  <div class="proof-bar">
+   <div class="proof-brand"><em>Forma</em><h2 id="proofHeading" tabindex="-1">原图对比</h2></div>
+   <div class="proof-modes" role="group" aria-label="选择对比方式">
+    <button data-mode="trio" title="原图与两次渲染并排显示" aria-pressed="true">三图对照</button>
+    <button data-mode="full" title="原图与新模型的完整画面" aria-pressed="false">完整并排</button>
+    <button data-mode="detail" title="放大相同区域的趾尖细节" aria-pressed="false">局部放大</button>
+    <button data-mode="wipe" title="左右拖动查看差异" aria-pressed="false">滑动对比</button>
+   </div>
+   <button id="leaveProofs" aria-label="返回三维展示"><span>返回展示</span>@x@</button>
+  </div>
+  <div id="proof-tabs" role="group" aria-label="跳到指定款式"></div>
+ </div>
+ <div id="comparisons"></div>
+ <div class="proof-end"><p>五款共用 Humanoit 基础网格，分别调整脚型、脚趾、甲面、肤色和骨骼姿势。对照时省略鞋袜。</p>
+ <p>左图是抖音作品封面，赞数为取材时所见。单张封面无法确定真实尺寸或遮挡处的形状。</p></div>
+ <template id="comparison-row">
+  <article class="proof-piece">
+    <div class="proof-labels">
+     <div><strong class="proof-left">抖音封面</strong><span class="byline"></span></div>
+     <div class="prior"><strong>修改前</strong><span>上一版模型</span></div>
+     <div class="wipe-opts"><button class="toggle-blend" type="button" aria-pressed="false" title="切换叠图与分界线">叠图</button><button class="toggle-crop" type="button" aria-pressed="false" title="切换完整画面与局部放大">局部</button></div>
+     <div><strong class="now-label">修改后</strong><span class="which-view"></span></div>
+    </div>
+    <div class="pair-window" style="--cut:50%">
+     <div class="pair-img from"><img draggable="false" alt=""></div>
+     <div class="pair-img prior"><img draggable="false" alt=""></div>
+     <div class="pair-img to"><img draggable="false" alt=""></div>
+     <div class="split" aria-hidden="true"><i>@arrows-horizontal@</i></div>
+     <input type="range" min="0" max="100" value="50" step="0.2">
+    </div>
+    <div class="reading">
+     <div class="reading-title"><h3><i></i><span></span></h3><span class="reading-by"></span></div>
+     <div class="reading-copy"><p></p><p class="reading-note"></p></div>
+     <div class="reading-actions">
+      <button class="see-positions" type="button" aria-pressed="false">显示标点</button>
+      <button class="visit" type="button">三维对照 @arrow-narrow-right@</button>
+     </div>
+    </div>
+    <div class="measure"></div>
+  </article>
+ </template>
+</dialog>
