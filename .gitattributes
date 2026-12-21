@@ -1,2 +1,4 @@
 * text=auto eol=lf
 demo/forma.html -text -diff
+promo/*.mp4 -text -diff
+promo/*.jpg -text -diff

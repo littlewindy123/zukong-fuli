@@ -2,6 +2,14 @@
 
 Forma 是一套本地运行的三维足部动作展示和视频对照工具。项目包含 5 款虚拟模型的造型参数、8 段编排、13 段按关键姿势重建的动作和 5 组单机位跟踪数据。原片选段共 819 帧。受遮挡的动作和深度由模型推算。
 
+## 《夜色》
+
+<a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/forma-night.mp4"><img src="promo/forma-night-cover.jpg" alt="Forma 夜色，金链与绛红甲面" width="302"></a>
+
+[播放或下载配乐版](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/forma-night.mp4) · [静音版](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/forma-night-silent.mp4) · [封面](promo/forma-night-cover.jpg) · [X 配文](promo/forma-night-X.txt)
+
+18 秒竖版循环。画面来自项目的 WebGL 三维模型，使用原创配乐。两个版本均为 1080 × 1350、60 帧/秒的 H.264 视频。配乐版带有 AAC 立体声音轨。
+
 ## 在另一台电脑上打开
 
 ```sh
@@ -42,7 +50,7 @@ python -m venv .venv
 
 ## 本地资源
 
-仓库只提供项目源码和去标识化的数值参数。完整版本另需在本机依法取得的人体模型、皮肤贴图及自行提供的视频和预览文件。请将这些资源保留在本地。避免提交内嵌资源的 HTML、渲染成片、用户资料或登录凭据。
+公开仓库包含项目源码、去标识化的数值参数、基础示例与《夜色》宣传素材。完整版本另需在本机依法取得的人体模型、皮肤贴图及自行提供的视频和预览文件。请将这些资源保留在本地。请勿公开含有授权资源的 HTML、未获授权的原始片段、用户资料或登录凭据。
 
 ## 依赖
 
