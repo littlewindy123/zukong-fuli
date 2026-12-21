@@ -10,7 +10,7 @@
  <div id="syncBoard">
   <div class="syncSet">
     <div class="syncPane"><div class="syncLabel"><strong>抖音原片</strong><span id="syncTime"></span></div><canvas id="syncLeft" aria-label="抖音视频片段，静音"></canvas></div>
-    <div class="syncPane"><div class="syncLabel"><strong>三维复现</strong><span id="syncFrame"></span></div><canvas id="syncRight" aria-label="同一帧三维骨骼拟合效果"></canvas></div>
+    <div class="syncPane"><div class="syncLabel"><strong id="syncKind">三维复现</strong><button type="button" id="syncWedge" hidden title="切换凉鞋与素足（M）">换素足</button><span id="syncFrame"></span></div><canvas id="syncRight" aria-label="同一帧三维骨骼拟合效果"></canvas></div>
   </div>
   <div id="syncStatus" role="status">载入片段</div>
  </div>

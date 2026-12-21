@@ -49,6 +49,10 @@
  }
  function openingMoment(){
   const meta=warmScenes[app.move],n=Number(Q.get('poseFrame'))
+  if(!app.engine&&!app.reference&&app.motion&&!app.playing&&!app.startDismissed&&app.move==='source'&&Q.get('move')==='source'&&Number.isInteger(n)&&n>=1&&Q.get('still')==='1'){
+    const take=takesUI[app.index]
+    return Math.min(take.n-1,n-1)/take.fps
+  }
   if(app.engine||app.reference||!app.motion||app.playing||app.startDismissed||!meta||app.move!==Q.get('move')||!Number.isInteger(n)||n<1||Q.get('still')!=='1')return null
   const total=Math.round(meta.duration*60)
   return meta.duration*Math.min(total-1,n-1)/total

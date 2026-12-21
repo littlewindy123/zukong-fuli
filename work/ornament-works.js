@@ -122,6 +122,7 @@
   if((which===1||which===2||which===4)&&j===1){
    const isBlue=which===4,isBlush=which===1
    const ank=surface.ring(isBlue?127:isBlush?120:116,1.59,isBlue?8.4:5.7)
+   if(isBlue)side.ankletAnchors=ank
    const path=laceCurve(ank,true),first=path(0)
    const ankle=piece(side,null,ank)
    miniChain(ankle,path,isBlue?gold:pale,66,isBlue?.659:.488)

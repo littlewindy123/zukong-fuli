@@ -181,3 +181,13 @@ kbd{display:inline-block;min-width:31px;font:13px/1.8 Arial,"Microsoft YaHei",sa
 
 @media(max-width:900px){#macro{top:4px;left:50%;right:auto;width:74px;margin-left:-37px;min-height:28px;font-size:11px;padding:0 7px}#macro svg{width:13px;height:13px}}
 @media(max-width:600px) and (orientation:landscape){#macro{width:32px;min-width:32px;margin-left:-16px}#macro span{font-size:0;gap:0}}
+
+/* Keep variant and crop actions distinct in the two-up player. */
+.compare #clear{top:12px;right:120px;min-height:34px;font-size:12px;padding:0 12px;z-index:1}
+@media(max-width:900px){
+ .compare #clear{top:36px;right:9px;min-height:29px;font-size:11px;padding:0 9px}
+ .compare #clear svg{width:14px;height:14px}
+}
+@media(max-height:425px) and (orientation:landscape){
+ .compare #clear{top:5px;right:8px;min-height:28px}
+}

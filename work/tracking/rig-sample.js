@@ -34,9 +34,9 @@ window.motionBind=(i)=>{
  return {i,w,h,F:cfg.F,view:camView.toArray(),profiles}
 }
 
-window.readCapture=([i,frame,w,h,kind='jpeg',quality=.986,measure=false])=>{
+window.readCapture=([i,frame,w,h,kind='jpeg',quality=.986,measure=false,natural=false])=>{
  const phase=frame/videoTakes[i].n
- viewPhotoPose(i,false,w,h,0,0,1,0,0,0,phase,0,4)
+ viewPhotoPose(i,natural,w,h,0,0,1,0,0,0,phase,0,4)
  const image=kind?canvas.toDataURL('image/'+kind,quality):''
  let audit=null
  if(measure)audit=analyzeDancer(photoPostures[i])

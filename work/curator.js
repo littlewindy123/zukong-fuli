@@ -52,11 +52,12 @@
   get('loop').setAttribute('aria-pressed',app.repeat)
   get('loop').title=app.cycle?'关闭连续换动作，单款循环':app.repeat?'恢复五款连播':'切换到单款循环'
   const paneToggle=app.motion&&!app.reference&&app.move==='mist'
-  get('styled').textContent=paneToggle?'雾窗':'造型'
+  const wedgeToggle=app.motion&&!app.reference&&[1,3,4].includes(app.index)&&app.move==='source'
+  get('styled').textContent=paneToggle?'雾窗':wedgeToggle?'凉鞋':'造型'
   get('plain').textContent=paneToggle?'清晰':'素足'
   get('styled').parentElement.setAttribute('aria-label',paneToggle?'玻璃效果':'造型对照')
-  get('styled').title=paneToggle?'显示玻璃上的水珠和柔焦（M）':'显示原造型（M）'
-  get('plain').title=paneToggle?'去除玻璃水珠，保持动作和机位（M）':'查看素足（M）'
+  get('styled').title=paneToggle?'显示玻璃上的水珠和柔焦（M）':wedgeToggle?'穿上当前造型的凉鞋（M）':'显示原造型（M）'
+  get('plain').title=paneToggle?'去除玻璃水珠，保持动作和机位（M）':wedgeToggle?'切至素足落地，保持当前帧（M）':'查看素足（M）'
   const bookMode=app.motion&&!app.reference&&savedKeys.includes(app.move)
   const syncLink=get('openSync')
   syncLink.querySelector('span').textContent=bookMode?'抖音对照':'动作对照'

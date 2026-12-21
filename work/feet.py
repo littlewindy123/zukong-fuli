@@ -36,12 +36,12 @@ a+=read('alcove-focus.js')+'\n'+read('motion-saved.js').replace('/*SAVED_TAKES*/
 a+=read('motion-floor.js').replace('/*FLOOR_TRACKS*/{}',read('tracking/floor-tracks.json'))+'\n'
 a+=read('pane-room.js')+'\n'+read('motion-mist.js').replace('/*MIST_TAKES*/{}',read('tracking/dew-tracks.json'))+'\n'
 a+=read('motion-parlor.js').replace('/*PARLOR_TAKES*/{}',read('tracking/mirror-tracks.json'))+'\n'
-a+=read('take-motion.js').replace('/*VIDEO_TAKES*/[]',read('tracking/takes.json'))+'\n'
+a+=read('onyx.js')+'\n'+read('plush.js')+'\n'+read('wedge.js')+'\n'+read('take-motion.js').replace('/*VIDEO_TAKES*/[]',read('tracking/takes.json'))+'\n'
 a+='const photoPostures='+read('photos-final.json')+'\n'+read('pose-viewer.js')+'\n'+read('gesture-camera.js')+'\n'
 if 'study' in sys.argv:
  a=a.replace(' portraitLight(0,0);lightStage(cfg.i,0,0,0,w,h)',' if(window.calibratePane)return;\n portraitLight(0,0);lightStage(cfg.i,0,0,0,w,h)')
  a=a.replace('function contactPass(){','function contactPass(){if(window.calibratePane)return;')
- a+=read('hang-hook.js')+'\n'+read('fitting-poses.js')+'\n'+read('posture-solver.js')+'\n'+read('surface-survey.js')+'\n'+read('collision-study.js')+'\n'+read('step-study.js')+'\n'+read('tracking/rig-sample.js')+'\n'+read('tracking/studio-print.js')+'\n'+read('tracking/change-audit.js')+'\n'+read('tracking/contact-probe.js')+'\n'+read('tracking/ground-audit.js')+'\n'+read('tracking/plate-debug.js')+'\n'+read('tracking/sole-calibrate.js')+"\n}\nstart().catch(e=>console.error(e.stack))"
+ a+=read('hang-hook.js')+'\n'+read('fitting-poses.js')+'\n'+read('posture-solver.js')+'\n'+read('surface-survey.js')+'\n'+read('collision-study.js')+'\n'+read('step-study.js')+'\n'+read('tracking/rig-sample.js')+'\n'+read('tracking/studio-print.js')+'\n'+read('tracking/change-audit.js')+'\n'+read('tracking/contact-probe.js')+'\n'+read('tracking/ground-audit.js')+'\n'+read('tracking/plate-debug.js')+'\n'+read('tracking/sole-calibrate.js')+'\n'+read('tracking/support04.js')+"\n}\nstart().catch(e=>console.error(e.stack))"
  doc='<!DOCTYPE html><meta charset=utf-8><section id="stage"><canvas id="viewport"></canvas></section><script>/*APP*/</script>'
 else:
  a+=read('bare-ui.js').replace('/*RECORD*/',read('record-hook.js') if 'record' in sys.argv else '')
@@ -52,7 +52,11 @@ else:
  doc=icons(read('bare.in').replace('<!--PROOFS-->',read('library.in')+read('sync.in')+read('pair-dialog.in')).replace('/*CURATOR*/',controls)).replace('/*PROFILES*/',json.dumps(credits,ensure_ascii=False)).replace('/*CSS*/',read('bare.css')+'\n'+read('pair.css')+'\n'+read('pose-viewer.css')+'\n'+read('gesture.css')+'\n'+read('library.css')+'\n'+read('sync.css')).replace('/*CACHE*/',read('shapes.json') if Path('shapes.json').exists() else '{}')
  doc=doc.replace('/*PROOF_JS*/',read('pair.js').replace('/*SLIDES*/[]',read('pair-cards.json')))
  paired=[base64.b64encode(Path(f'tracking/paired{i}.mp4').read_bytes()).decode() for i in range(5)]
- sync=read('sync.js').replace('/*PAIRED*/[]',json.dumps(paired)).replace('/*SUMMARY*/[]',read('tracking/matched.json')).replace('/*TRACKED*/[]',read('tracking/tracked-points.json'))
+ variants={}
+ for idx in (1,3,4):
+  variants[idx]=len(paired)
+  paired.append(base64.b64encode(Path(f'tracking/paired{idx}-clear.mp4').read_bytes()).decode())
+ sync=read('sync.js').replace('/*SHOE_LOOKS*/{}',json.dumps(variants)).replace('/*WEDGE_MARKS*/[]',read('tracking/wedge-marks.json')).replace('/*PAIRED*/[]',json.dumps(paired)).replace('/*SUMMARY*/[]',read('tracking/matched.json')).replace('/*TRACKED*/[]',read('tracking/tracked-points.json'))
  doc=doc.replace('/*SYNC_JS*/',sync)
 if 'timed' in sys.argv:
  exec(read('tracking/boot_probe.py'))

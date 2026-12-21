@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict'),fs=require('fs')
-const live=process.argv.includes('live'),start=Date.now(),proof=process.argv.includes('looks'),bulk=process.argv.includes('entries')
-const url=live?'http://127.0.0.1:5864/forma-review.html':require('node:url').pathToFileURL(path.resolve('tracking/gallery/forma-review.html')).href
+const published=process.argv.includes('published'),live=process.argv.includes('live'),start=Date.now(),proof=process.argv.includes('looks'),bulk=process.argv.includes('entries')
+const url=live?'http://127.0.0.1:5864/forma-review.html':require('node:url').pathToFileURL(path.resolve(published?'../outputs/forma-review.html':'tracking/gallery/forma-review.html')).href
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-background-timer-throttling']})
  const errors=[]
@@ -75,7 +75,7 @@ const url=live?'http://127.0.0.1:5864/forma-review.html':require('node:url').pat
   }else if(bulk){
    for(const group of ['book','source']){
      if(group==='source')await click('source')
-     const n=await p.locator('.row').count();assert(n===(group==='source'?5:13))
+     const n=await p.locator('.row').count();assert(n===(group==='source'?5:14))
      for(let i=0;i<n;i++){
        await p.locator('.row').nth(i).click();await ready()
        await p.waitForTimeout(100)

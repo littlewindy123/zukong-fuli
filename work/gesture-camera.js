@@ -48,6 +48,7 @@ function toeCamera(cfg,fitted,W,H,turn,tilt,zoom,px,py,close,solo){
  cam.top=h*(offY+.5);cam.bottom=h*(offY-.5)
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  portraitLight(yaw,y);lightStage(i,yaw,y,0,w,h)
+ if(i===3&&tracked)beachLight()
  plinth.visible=grounded(i)
  renderPoseScene(cfg,fitted,cfg.mirror&&!tracked?1:departure)
 }

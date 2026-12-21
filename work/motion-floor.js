@@ -3,6 +3,7 @@
 const floorActions=/*FLOOR_TRACKS*/{}
 const isFloorSequence=id=>Object.hasOwn(floorActions,id)
 const floorGates={
+ overpass:[[298,144,449,337],[299,174,343,269]],
  brace:[[273,158,332,298],[205,215,203,169]],
  swivel:[[235,161,296,303],[196,211,234,196]],
  tiptoe:[[307,163,298,314],[343,224,232,172]]
@@ -91,6 +92,7 @@ function applyFloor(cfg,row,phase,press){
    }
    return a
  })
+ if(cfg.id==='overpass')loadFolds(gesture,side.root.scale.x<0?1:0,u[9])
  side.pose({point:u.slice(0,3),pitch:u[3],yaw:u[4],roll:u[5],flex:u[6],twist:u[7],bank:u[8],ballPitch:u[9],gesture,fan:0,curl:0,land:false})
  side.root.updateMatrixWorld(true)
  if(press){
@@ -107,7 +109,7 @@ function frameFloor(cfg,fitted,W,H,yaw,pitch,zoom,px,py,close,solo){
  const turn=Math.hypot(2*Math.sin(yaw*.5),pitch)
  const framing=live?(phone?Math.max(bw*1.11,bh*ratio*1.39):Math.max(bw,bh*ratio)*1.15):Math.max(bw,bh*ratio)*1.04
  const source=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.124)
- const D=cfg.id==='tiptoe'?405:465
+ const D=cfg.id==='overpass'?361:cfg.id==='tiptoe'?405:465
  const pivot=new T.Vector3((cx-259.5)/F,(143.5-cy)/F,-1).multiplyScalar(D).applyQuaternion(source).add(new T.Vector3(0,53,445))
  const orbit=smooth(.03,1.46,turn)
  const backlit=smooth(-.19,.91,-Math.cos(yaw))
@@ -138,9 +140,10 @@ function frameFloor(cfg,fitted,W,H,yaw,pitch,zoom,px,py,close,solo){
  cam.top=h*(oy+.5);cam.bottom=cam.top-h
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
  portraitLight(yaw,angle);lightStage(3,yaw,angle,0,w,h)
- const u=floorFrameAt(cfg,fitted.stance[0],fitted.phase)
+ const arc=cfg.id==='overpass'
+ const u=floorFrameAt(cfg,fitted.stance[arc?1:0],fitted.phase)
  const wrinkle=clamp((u[21]+u[22]+u[23])/45,0,1)
- uniforms.plantarResponse.set(1,wrinkle,1,1-bareNail.value)
+ uniforms.plantarResponse.set(arc?2:1,wrinkle,1,arc?0:1-bareNail.value)
  backdrop.uniforms.onFloor.value=.31;plinth.visible=true
  portraitBalance.value.fromArray([[.762,.722,.721],[.816,.783,.766],[.804,.776,.7],[.78,.748,.696],[.791,.756,.682]][cfg.i])
  floorMat.color.set(0xc59f80)

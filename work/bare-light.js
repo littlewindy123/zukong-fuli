@@ -14,10 +14,12 @@ const bottomView=new T.OrthographicCamera(-shadowSize/2,shadowSize/2,shadowSize/
 bottomView.layers.set(3)
 bottomView.up.set(0,0,1);bottomView.position.set(0,-80,12);bottomView.lookAt(0,0,12)
 const ledgeFloor={value:0},parlorGlass={value:0}
+const beachOrigin={value:0}
+const beachBends={value:Array.from({length:30},()=>new T.Vector4())}
 const footprintMat=new T.ShaderMaterial({
- uniforms:{ledgeFloor},
+ uniforms:{ledgeFloor,beachOrigin},
  side:T.DoubleSide,
- vertexShader:`varying float altitude; uniform float ledgeFloor;
+ vertexShader:`varying float altitude; uniform float ledgeFloor,beachOrigin;
  #include <common>
  #include <skinning_pars_vertex>
  void main(){
@@ -26,7 +28,7 @@ const footprintMat=new T.ShaderMaterial({
   #include <skinning_vertex>
   vec4 world=modelMatrix*vec4(transformed,1.);
   if(ledgeFloor>.5)world.y-=((1.-exp(-max(0.,world.y)*.487))*1.328+clamp(world.y*.32,0.,.04))*(1.-smoothstep(2.1,8.9,world.y));
-  altitude=world.y-.58*min(ledgeFloor,1.);
+  altitude=world.y-beachOrigin-.58*min(ledgeFloor,1.);
   gl_Position=projectionMatrix*viewMatrix*world;
  }`,
  fragmentShader:`varying float altitude;void main(){
@@ -53,6 +55,7 @@ const floorOriginal=floorMat.onBeforeCompile
 floorMat.customProgramCacheKey=()=> 'foot-contact-v3'
 floorMat.onBeforeCompile=(s,r)=>{
  floorOriginal.call(floorMat,s,r)
+ s.uniforms.beachOrigin=beachOrigin
  s.uniforms.planeClipping=reflectionPlane
  s.uniforms.underMap=underColor
  s.uniforms.ledgeFloor=ledgeFloor
@@ -61,7 +64,7 @@ floorMat.onBeforeCompile=(s,r)=>{
  s.uniforms.lightOffset=groundDirection
  s.fragmentShader=`
  uniform float studioTone;
- uniform sampler2D underMap; uniform float ledgeFloor,parlorGlass;
+ uniform float beachOrigin; uniform sampler2D underMap; uniform float ledgeFloor,parlorGlass;
  uniform vec4 planeClipping;
  uniform vec2 lightOffset;
  vec3 gatherContact(vec2 p,float level) {
@@ -163,6 +166,44 @@ floorMat.onBeforeCompile=(s,r)=>{
     color=mix(tile,vec3(.127,.134,.141),smoothstep(380.,1420.,-xy.y));
     color*=1.-.23*z0-.51*wallEdge;
   }
+  if(beachOrigin<-26.&&beachOrigin>-35.){
+    vec2 fgr=localFoot*vec2(.025,.71);
+    float wood0=stone(fgr*.541)+.54*stone(fgr*.19)+.17*stone(fgr*2.41);
+    vec3 ash=vec3(.593,.549,.49)*(.966+.052*wood0+.41*tintNoise);
+    ash*=1.025-.43*smoothstep(128.,696.,length(localFoot))-.13*smoothstep(31.,257.,localFoot.x);
+    ash*=exp(-fade*vec3(.92,.98,1.03)*(1.61*occ0+1.01*occ1+.74*occ2+.71*occ3));
+    color=mix(color,ash,.77);
+  }
+  if(beachOrigin<-.5&&beachOrigin>-26.){
+    vec2 rock=localFoot;
+    vec2 section=mat2(.618,.786,-.786,.618)*rock;
+    float fine=stone(rock*.77)+.47*stone(rock*1.61);
+    float eddy=stone(rock*.019)+.42*stone(rock*.045)+.28*stone(rock*.099);
+    float vein=section.x*.12+.95*eddy+1.31*stone(section*vec2(.066,.039));
+    float thread=exp(-abs(sin(vein+.61*stone(section*.26)))*12.)*.126;
+    vec3 slate=mix(vec3(.26,.327,.383),vec3(.515,.503,.463),smoothstep(-86.,118.,-rock.y));
+    slate*=1.+eddy*.21+fine*.126+thread+.068*stone(section*vec2(.063,.491));
+    slate*=.81+.24*smoothstep(-172.,36.,rock.x-rock.y*.87);
+    slate*=exp(-fade*vec3(.82,.94,1.)*(1.49*occ0+.96*occ1+.84*occ2+.91*occ3));
+    float inset=1.-smoothstep(1.31,3.44,mirrorEdge);
+    if(planeClipping.w!=1.)slate=slate*(1.-.89*inset)+vec3(.31,.4,.47)*exp(-abs(mirrorEdge-3.66)*1.42);
+    color=slate;
+  }
+  if(beachOrigin<-35.){
+    vec2 cloth=localFoot+vec2(.61,1.5);
+    vec2 cord=mat2(.88,.474,-.474,.88)*cloth;
+    vec2 weave=cord*.374+vec2(stone(cord*.26),stone(cord.yx*.22))*.34;
+    vec2 micro=fract(weave)-.5;
+    float noise0=rhash(floor(weave));
+    float grain=stone(vec2(1.1,2.5)*cord)+.58*stone(cord*.874)+.21*stone(cord*.07);
+    float yarn=1.-smoothstep(.21,.50,length(micro*vec2(1.,1.24)));
+    float fine=1.-smoothstep(.12,.54,length(fwidth(weave)));
+    vec3 tan=vec3(.474,.36,.29);
+    tan*=.86+(.23*(yarn-.51)+.32*(noise0-.5)+.34*grain)*fine+.13*stone(cord*.025);
+    tan*=clamp(.95+localFoot.y*.001-.00025*localFoot.x,.56,1.18);
+    tan*=exp(-fade*vec3(.84,.91,.99)*(1.63*occ0+1.28*occ1+.95*occ2+.82*occ3));
+    color=tan;
+  }
   outgoingLight=color;
   #include <opaque_fragment>`)
 }
@@ -173,6 +214,9 @@ skin.onBeforeCompile=(s,r)=>{
  barefootSet.call(skin,s,r)
  s.uniforms.studioTone=studioTone
  s.uniforms.portraitBalance=portraitBalance
+ s.uniforms.beachOrigin=beachOrigin;s.uniforms.beachBends=beachBends
+ s.vertexShader='varying vec3 beachPos;\n'+s.vertexShader.replace('#include <project_vertex>','beachPos=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
+ s.fragmentShader='varying vec3 beachPos;uniform float beachOrigin;uniform vec4 beachBends[30];\n'+s.fragmentShader
  s.uniforms.foldState=foldDials;s.uniforms.rimField=rimSource;s.uniforms.rimFrame=rimFrame
  s.fragmentShader='uniform vec4 foldState[10]; uniform highp sampler2D rimField; uniform vec4 rimFrame[15];\n'+s.fragmentShader.replace('vec3 albedo=sampleFoot.pigment',`
 /*CUTICLE*/
@@ -203,6 +247,53 @@ skin.onBeforeCompile=(s,r)=>{
 /*TOE_COLOUR*/
 /*PLANTAR_LIGHT*/
 /*BLACKWORK*/
+  if(beachOrigin<-.5&&beachOrigin>-25.){
+    // The shadow side sees the sky. A wide source on the left rolls over
+    // the raised toe without a sharp cut-off while the viewpoint turns.
+    vec3 lit=normalize(vec3(-.737,.672,.204));
+    vec3 eye=normalize(vViewPosition);
+    float incidence=dot(lit,normal);
+    float line=smoothstep(-.18,.845,incidence);
+    float beam=smoothstep(.348,.839,incidence);
+    float roll=clamp(dot(eye,normal),0.,1.);
+    float lower=1.-smoothstep(2.,23.,vFitted.y);
+    float toes=smoothstep(44.,83.,vFitted.z);
+    float handwarm=clamp((.99-lower)*.51+.45*toes,0.,1.);
+    vec3 shadow=mix(vec3(.691,.762,.912),vec3(.913,.942,1.054),toes);
+    vec3 daylight=vec3(1.192,1.167,1.015);
+    float hard=pow(max(0.,dot(normalize(eye+lit),normal)),30.);
+    float edge=pow(1.-roll,2.54);
+    vec2 skinUV=(vFitted.xz+vFitted.y*vec2(.416,.571))*.031;
+    vec3 micro=texture(skinSampleMap,vec3(skinUV,0.)).rgb-textureLod(skinSampleMap,vec3(skinUV,0.),5.4).rgb;
+    float scale=clamp(1.+dot(micro,vec3(.61,.93,.67)),.87,1.11);
+    vec3 modulation=mix(shadow,daylight,.48*line+.51*beam);
+    outgoingLight*=modulation*scale;
+    outgoingLight+=vec3(.032,.019,.011)*beam+vec3(.049,.037,.035)*hard*scale*handwarm;
+    float raised=smoothstep(12.,33.,beachPos.y)*toes;
+    float skyside=smoothstep(-.4,.47,dot(normal,normalize(vec3(-.32,.95,.28))));
+    outgoingLight+=vec3(.027,.022,.026)*edge*toes;
+    outgoingLight+=vec3(.065,.077,.097)*raised*skyside;
+    outgoingLight+=vec3(.032,.027,.019)*handwarm*line;
+    outgoingLight*=1.-vec3(.125,.073,.026)*smoothstep(98.,183.,vFitted.y)*(1.-beam);
+    outgoingLight+=vec3(.023,.009,.005)*smoothstep(.32,.67,incidence)*edge;
+  }
+  if(beachOrigin<-.5){
+    float bandShade=0.,plush=0.;
+    for(int j=0;j<28;j++){
+      if(j==6||j==13||j==20||j==27)continue;
+      vec3 d=beachPos-beachBends[j].xyz;
+      vec3 seg=beachBends[j+1].xyz-beachBends[j].xyz;
+      vec3 gap=d-seg*clamp(dot(d,seg)/max(.001,dot(seg,seg)),0.,1.);
+      float nd=dot(gap,gap);
+      bandShade=max(bandShade,.64*exp(-nd*.013)+.22*exp(-nd*.002));
+    }
+    for(int j=28;j<30;j++){
+      vec3 d=beachPos-beachBends[j].xyz;
+      plush=max(plush,beachOrigin>-25.?.35*exp(-dot(d,d)*.008):.55*exp(-dot(d,d)*.0018));
+    }
+    float base=(1.-smoothstep(.2,12.,vFitted.y))*(1.-smoothstep(-5.,34.,beachPos.y));
+    outgoingLight*=exp(-vec3(1.4,1.62,1.67)*(bandShade+plush+.82*base));
+  }
   #include <opaque_fragment>
   ${highQuality?'gl_FragColor.a=.64;':''}`)
  reflectTint(s)

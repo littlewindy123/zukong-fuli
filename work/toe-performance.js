@@ -104,7 +104,9 @@ function playStance(cfg,stance,phase,press=0,routine='bloom',cameraRotation=cam.
    }
    if(routine!=='bloom'){
      const movement=routine==='source'?performTake(cfg.i,row,phase,press):fingerMotion(cfg.i,row,phase,press,routine)
+     if(cfg.i===3&&routine==='source')transferPose(movement,row,phase)
      applyBodyMotion(row,movement,cameraRotation)
+     if(trackedSandal(cfg.i)&&routine==='source'&&(beachActive||cfg.i===3))seatBeach(row,phase)
      continue
    }
    // Keep the underlying phase under a manual gesture. Blend back into

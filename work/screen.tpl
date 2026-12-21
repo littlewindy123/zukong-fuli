@@ -73,7 +73,7 @@
  <dl>
   <dt>播放或暂停</dt><dd><kbd>空格</kbd></dd><dt>上一帧和下一帧</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
   <dt>上一段和下一段</dt><dd><kbd>P</kbd> <kbd>N</kbd></dd><dt>播放速度</dt><dd><kbd>S</kbd></dd>
-  <dt>单段循环</dt><dd><kbd>L</kbd></dd><dt>雾窗和清晰</dt><dd><kbd>M</kbd></dd>
+  <dt>单段循环</dt><dd><kbd>L</kbd></dd><dt>切换鞋款或雾窗</dt><dd><kbd>M</kbd></dd>
   <dt>抖音局部与全景</dt><dd><kbd>C</kbd></dd><dt>专注模式</dt><dd><kbd>H</kbd></dd><dt>全屏</dt><dd><kbd>F</kbd></dd>
  </dl>
 </dialog>

@@ -81,6 +81,7 @@
    const link=new URL('forma-feet.html',location.href),p=link.searchParams
    p.set('look',record.look)
    if(source){
+    if(plain&&record.alternate)p.set('plain',1)
     p.set('capture',1);p.set('frame',record.offset+n+1);p.set('detail',1);p.set('dots',1)
    }else{
     p.set('move',record.key);p.set('poseFrame',n+1);p.set('still',1)
@@ -209,18 +210,22 @@
    $('title').textContent=record.title
    $('collection').textContent=record.profile
    $('count').textContent=two(n+1)+' / '+two(list.length)
-   $('info').textContent=record.info
+   const footwear=source&&!!record.alternate
+   $('info').textContent=footwear?(plain?'素足版 · 保持同一帧，观察脚趾与前掌的动作。按 M 查看凉鞋。':record.info):record.info
    $('open').querySelector('span').textContent=source?'同帧对照':'转动模型'
    $('open').title=source?'打开这里的原片帧和三维跟踪点':'在三维展示中打开这个姿势'
    $('clear').hidden=!record.alternate
-   $('clear').setAttribute('aria-label',plain?'显示水珠':'去除水珠')
+   const flip=$('clear')
+   if(!flip.dataset.drops)flip.dataset.drops=flip.innerHTML
+   flip.innerHTML=footwear?`<span>@shoe@凉鞋</span><span>@shoe-off@素足</span>`:flip.dataset.drops
+   flip.setAttribute('aria-label',footwear?(plain?'换上凉鞋':'切换到素足'):(plain?'显示水珠':'去除水珠'))
    pressed($('clear'),plain)
-   $('clear').title=plain?'当前是清晰画面，点击显示水珠（M）':'当前是雾窗，点击去除水珠（M）'
+   $('clear').title=footwear?(plain?'点击换上凉鞋（M）':'点击切换到素足（M）'):plain?'当前是清晰画面，点击显示水珠（M）':'当前是雾窗，点击去除水珠（M）'
    $('length').textContent=seconds(record.n/record.fps)
    $('preview').style.backgroundImage=$('spill').style.backgroundImage='url("'+record.tile+'")'
    rect=null;grab=null;moved=false;setDetail(true)
    seek.max=record.n-1
-   $('cues').hidden=!source
+   $('cues').hidden=!record.cues?.length
    $('cues').replaceChildren();$('marks').replaceChildren()
    for(const [frame,label] of record.cues||[]){
     const marker=document.createElement('i')
@@ -341,7 +346,7 @@
  $('later').onclick=()=>seekTo(idx+1)
  $('retry').onclick=()=>choose(pos,{play:true,frame:idx})
  $('open').addEventListener('click',()=>{play(false)})
- stage.onclick=e=>{if(moved&&e.target===zoom){moved=false;return}if(!e.target.closest('a,button,#fault'))$('play').click()}
+ stage.onclick=e=>{if(moved&&e.target===zoom){moved=false;return}if(!e.composedPath().some(el=>el.matches?.('a,button,#fault')))$('play').click()}
  seek.addEventListener('pointerdown',()=>{sliding=true;play(false)})
  const endSlide=()=>{if(!sliding)return;sliding=false;remember()}
  window.addEventListener('pointerup',endSlide)

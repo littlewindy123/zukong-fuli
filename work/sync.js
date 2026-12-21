@@ -1,6 +1,9 @@
 ;(function(){
  const $=id=>document.getElementById(id),app=window.portraitUI,names=window.credit
  const table=/*SUMMARY*/[],raw=/*PAIRED*/[],points=/*TRACKED*/[]
+ const wedgeMarks=/*WEDGE_MARKS*/[]
+ const variants=/*SHOE_LOOKS*/{}
+ const hasFootwear=i=>Object.hasOwn(variants,i)
  const panel=$('syncDialog'),board=$('syncBoard'),video=$('syncVideo'),range=$('syncRange')
  const canvases=[$('syncLeft'),$('syncRight')]
  const ctx=canvases.map(c=>c.getContext('2d',{alpha:false}))
@@ -45,7 +48,7 @@
     g.drawImage(video,side*srcW+x*z,y*r,w*z,h*r,0,0,c.width,c.height)
     if(!dots)continue
     const cw=c.width/w,ch=c.height/h,unit=Math.max(.78,c.width/Math.max(1,c.clientWidth))
-    const data=points[i]
+    const data=i===3?wedgeMarks[app.plain?1:0]:points[i]
     for(let row=0;row<2;row++){
      const marks=data[row][index]
      for(let m=0;m<marks.length;m++){
@@ -146,7 +149,11 @@
   }))
   playState(!!play);decorate();fit()
   video.defaultMuted=video.muted=true
-  video.src='data:video/mp4;base64,'+raw[i]
+  $('syncWedge').hidden=!hasFootwear(i)
+  $('syncKind').textContent=hasFootwear(i)?(app.plain?'素足':'凉鞋'):'三维复现'
+  $('syncWedge').textContent=app.plain?'换凉鞋':'看素足'
+  $('syncNote').textContent=dots?'标记可辨认的趾甲中心，暗处与遮挡处省略。':i===3&&app.plain?'素足按地面支撑调整，动作时机取自原片。':meta.note
+  video.src='data:video/mp4;base64,'+raw[hasFootwear(i)&&app.plain?variants[i]:i]
   video.load()
  }
  video.addEventListener('loadeddata',()=>{
@@ -195,6 +202,13 @@
   document.title='Forma 光影集 · '+names[app.index].title
  }
  panel.addEventListener('close',close)
+ $('syncWedge').onclick=()=>{
+    if(!hasFootwear(i))return
+    const oldOffset=offset.slice()
+    app.plainView(!app.plain)
+    choose(i,playing,index)
+    offset=oldOffset
+ }
  $('syncExit').onclick=()=>panel.close()
  $('openSync').onclick=()=>open()
  $('syncTo3d').onclick=()=>{
@@ -260,7 +274,7 @@
  }
  panel.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return
-  const act={' ':toggle,ArrowLeft:()=>seek(index-1),ArrowRight:()=>seek(index+1),ArrowUp:()=>choose(i-1),ArrowDown:()=>choose(i+1),Home:()=>seek(0),End:()=>seek(meta.n-1),s:()=>$('syncSpeed').click(),c:()=>$('syncZoom').click(),t:()=>$('syncDots').click()}
+  const act={' ':toggle,ArrowLeft:()=>seek(index-1),ArrowRight:()=>seek(index+1),ArrowUp:()=>choose(i-1),ArrowDown:()=>choose(i+1),Home:()=>seek(0),End:()=>seek(meta.n-1),s:()=>$('syncSpeed').click(),c:()=>$('syncZoom').click(),t:()=>$('syncDots').click(),m:()=>{if(hasFootwear(i))$('syncWedge').click()}}
   const task=act[e.key]||act[e.key.toLowerCase()]||(/^[1-5]$/.test(e.key)?()=>choose(+e.key-1):null)
   if(task){e.preventDefault();e.stopPropagation();if(e.key!==' '||!e.repeat)task()}
  })

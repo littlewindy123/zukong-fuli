@@ -1,6 +1,6 @@
 # 足控福利
 
-Forma 是一套本地运行的三维足部动作展示和视频对照工具。项目包含 5 款虚拟模型的造型参数、8 段编排、13 段按关键姿势重建的动作和 5 组单机位跟踪数据。原片选段共 819 帧。受遮挡的动作和深度由模型推算。
+Forma 是一套本地运行的三维足部动作展示和视频对照工具。项目包含 5 款虚拟模型的造型参数、8 段编排、14 段按关键姿势重建的动作和 5 组单机位跟踪数据。原片选段共 819 帧。受遮挡的动作和深度由模型推算。
 
 ## 《夜色》
 
@@ -37,10 +37,12 @@ python -m venv .venv
 
 1. 模型与皮肤。使用本机获授权的包和转换流程。现有脚本 `acquire.mjs` 读取本地 `body.pack`，`limb.mjs` 把 `form.bin` 转换为 `legs.gz`。需另备 `porcelain-color.png`、`porcelain-gray.png` 与 `porcelain-normal.png`。
 2. 三维研究版。模型与纹理齐备后执行 `python feet.py study`，生成 `work/study.html`。
-3. 完整展示。另需 `shapes.json`、`pair-cards.json` 以及 `tracking/paired0.mp4` 到 `tracking/paired4.mp4` 等本地预览和对照片段。执行 `python feet.py dev`，生成 `work/test-feet.html`。
+3. 完整展示。另需 `shapes.json`、`pair-cards.json` 以及 `tracking/paired0.mp4` 到 `tracking/paired4.mp4` 等本地预览和对照片段。第二、第四、第五组另有同帧素足版，命名为 `paired1-clear.mp4`、`paired3-clear.mp4` 和 `paired4-clear.mp4`。执行 `python feet.py dev`，生成 `work/test-feet.html`。
 4. 放映室。使用 Node.js、Playwright、FFmpeg 和 Python 视频依赖。准备本地的 `tracking/first-frames.json` 和视频后运行 `node tracking/reel-record.cjs`，再运行 `python tracking/build-screen.py verify`。生成的离线页面与 `forma-clips` 目录需要放在一起。
 
 ## 代码目录
+
+- [宣传片制作](promo/README.md) 包含拍摄、剪辑、配乐、片名合成和逐帧验证脚本。
 
 - `work/feet.py` 组装交互展示，`work/curator.js` 与 `work/bare-ui.js` 管理播放和视角。
 - `work/motion-*.js`、`work/pose-viewer.js` 负责驱动脚踝、前掌和脚趾。

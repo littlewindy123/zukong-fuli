@@ -13,8 +13,8 @@ meta={r[0]:r for r in load('motion-list.json')}
 sources=load('tracking/matched.json')
 profiles=load('tracking/first-frames.json')
 names=['花影','桃露','银雾','贝光','海蓝']
-display=['mist','poise','velvet','unison','brace','swivel','tiptoe','sweep','flare','answer','roll','cross','near']
-poses={'mist':.293,'poise':.486,'velvet':.14,'unison':.295,'brace':.58,'swivel':.53,'tiptoe':.125,'sweep':.58,'flare':.294,'answer':.536,'roll':.386,'cross':.536,'near':.179}
+display=['overpass','mist','poise','velvet','unison','brace','swivel','tiptoe','sweep','flare','answer','roll','cross','near']
+poses={'overpass':.397,'mist':.293,'poise':.486,'velvet':.14,'unison':.295,'brace':.58,'swivel':.53,'tiptoe':.125,'sweep':.58,'flare':.294,'answer':.536,'roll':.386,'cross':.536,'near':.179}
 refs=[
   [[6,'内收'],[30,'翻转'],[60,'回正']],
   [[178,'起始'],[210,'轻压'],[242,'回落']],
@@ -22,7 +22,7 @@ refs=[
   [[150,'提跟'],[168,'抬掌'],[230,'再抬']],
   [[8,'起始'],[58,'抬趾'],[67,'收回']]
 ]
-tells=['留意抬起时大趾与第二趾的间距。趾间遮挡处按前后帧推算。','画面有轻微平移，可以对照前掌落下时趾尖的位置。','左右两边都保留镜中倒影，便于对照趾尖抬起的高度。','原片穿着凉鞋，模型保留素足，便于看足跟和前掌的起落。','观察后脚的大趾回勾时，前脚是否继续贴地。']
+tells=['留意抬起时大趾与第二趾的间距。趾间遮挡处按前后帧推算。','黑色厚底与格纹蝴蝶结。按 M 切换素足，观察轻压时的趾尖。','左右两边都保留镜中倒影，便于对照趾尖抬起的高度。','按 M 切换凉鞋和素足，观察脚跟与前掌交替支撑。','黑色坡跟与双坠脚链。按 M 切换素足，观察后脚的大趾回勾。']
 full='quick' not in sys.argv
 check='verify' in sys.argv
 digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -76,6 +76,8 @@ for key in display:
     i=profiles[key]['i']
     row=register(f,key,poses[key],60,round(dur*60))
     row.update(title=title,info=summary+'。',look=i+1,profile=names[i],duration=dur)
+    if key=='overpass':
+        row.update(offset=0,cues=[[32,'侧翻'],[177,'掠过'],[249,'点地']],info='前脚侧翻，后脚从上方掠过。根据收藏片段的关键姿势重建。')
     if key=='mist':
         path=clips/'mist-clear.mp4'
         if path.exists() or full:
@@ -87,6 +89,9 @@ for i,m in enumerate(sources):
     frame=refs[i][1][0]-offset
     row=register(Path(f'tracking/paired{i}.mp4'),f'pair{i+1}',frame/(m['n']-1),int(m['fps']),m['n'],True)
     row.update(title=m['name'],info=tells[i],look=i+1,profile=names[i],offset=offset,cues=[[f-offset,s] for f,s in refs[i]],duration=m['seconds'])
+    if i in (1,3,4):
+        alternate=register(Path(f'tracking/paired{i}-clear.mp4'),f'pair{i+1}-clear',frame/(m['n']-1),int(m['fps']),m['n'],True)
+        row['alternate']=alternate['version']
     catalogue['source'].append(row)
 if full:assert set(display)==set(profiles)
 if 'media' in sys.argv: sys.exit(0)

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><meta charset="utf-8">
+<link rel="icon" href="data:,"><title>Forma · 夜色</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#21151B;width:1080px;height:1350px;overflow:hidden}
+#night{position:relative;width:1080px;height:1350px;overflow:hidden}
+video{display:block;position:absolute;width:1080px;height:1350px;inset:0;object-fit:cover}
+#signature{position:absolute;left:0;bottom:0;width:1080px;height:320px;background:linear-gradient(to top,rgba(22,12,19,.48),rgba(22,12,19,0));color:#fff0dc;display:grid;place-items:center;pointer-events:none}
+#lockup{display:flex;align-items:center;gap:28px;margin-top:22px;text-shadow:0 2px 13px rgba(26,8,13,.38)}
+#name{font:italic 78px/1 Georgia,"Times New Roman",serif;letter-spacing:-3px;padding:4px 6px 9px}
+#bar{display:block;width:54px;height:2px;background:#D3A373;transform-origin:center}
+#zh{font:normal 35px/1.4 "SimSun","Songti SC",serif;letter-spacing:14px;padding-top:7px;margin-right:-14px}
+</style></head>
+<body>
+<div id="night" data-composition-id="forma" data-width="1080" data-height="1350" data-start="0" data-duration="18" data-fps="60">
+<video id="picture" class="clip" muted playsinline data-start="0" data-duration="18" data-track-index="0" src="picture.mp4"></video>
+<div id="signature" class="clip" data-start="0" data-duration="18" data-track-index="1">
+<span id="lockup"><span id="name">Forma</span><span id="bar"></span><span id="zh">夜色</span></span>
+</div>
+<audio id="score" data-start="0" data-track-index="2" data-duration="18" src="score.wav" data-volume="1"></audio>
+</div>
+<script src="gsap.min.js"></script>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+tl.to('#lockup',{y:-9,duration:1.97,ease:'sine.inOut'},0)
+  .to('#signature',{opacity:0,duration:.60,ease:'sine.inOut'},1.40)
+  .to('#bar',{scaleX:0,duration:.53,ease:'sine.inOut'},1.47)
+  .set('#lockup',{y:14},15.9)
+  .to('#signature',{opacity:1,duration:.66,ease:'sine.inOut'},16.65)
+  .to('#lockup',{y:0,duration:1.35,ease:'power2.out'},16.65)
+  .to('#bar',{scaleX:1,duration:1.02,ease:'power2.out'},16.82);
+window.__timelines.forma=tl;
+</script></body></html>

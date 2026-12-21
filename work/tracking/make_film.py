@@ -17,11 +17,11 @@ def frame_of(player,w,h):
 def verify(player):
  code=player.wait()
  if code!=0:raise ValueError('video failure '+str(code))
-def split(i,m,prefix):
+def split(i,m,prefix,suffix=""):
  src=Path(f'{prefix}{i}model.mp4')
  w,h=[s*2 for s in m['size']]
  player=capture(src,w,h)
- dest=Path(f'paired{i}.mp4')
+ dest=Path(f'paired{i}{suffix}.mp4')
  temp=dest.with_suffix('.new.mp4')
  out=video(temp,w*2,h,m['fps'],gop=12,crf=16)
  try:
@@ -63,7 +63,7 @@ def layout(i,src,base,new):
     d.line((x,86,x+pw,86),fill='#655650',width=1)
  label(edge,1014,name,'msyhbd.ttc',28)
  label(edge+93,1014,src['name'],'msyh.ttc',23,muted)
- note=['部分脚趾互相遮挡，按前后帧推算','去掉了镜头平移对脚趾位置的影响','结合镜中倒影估算脚趾高度','提跟和抬掌分开估算，保留素足','后脚大趾抬起，前脚基本静止'][i]
+ note=['部分脚趾互相遮挡，按前后帧推算','毛绒装饰随鞋带和脚背移动','结合镜中倒影估算脚趾高度','鞋底随脚掌倾斜，鞋带随脚背移动','后脚大趾抬起，前脚基本静止'][i]
  label(edge+276,1014,note,'msyh.ttc',20,muted)
  out=cv.cvtColor(np.asarray(im),cv.COLOR_RGB2BGR)
  for edge0 in range(5):
@@ -111,5 +111,5 @@ if __name__=='__main__':
  data=load('matched');cmd=sys.argv[1:];prefix=next((a.split('=')[1] for a in cmd if a.startswith('tag=')),'done')
  if 'master' not in cmd:
     ks=[int(a) for a in cmd if a.isdecimal()] or list(range(5))
-    for i in ks:split(i,data[i],prefix)
+    for i in ks:split(i,data[i],prefix,'-clear' if 'bare' in cmd else '')
  if 'pairs' not in cmd:assemble(data)

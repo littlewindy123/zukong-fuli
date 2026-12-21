@@ -41,7 +41,7 @@ function openStream(filename,fps){
    try{
     for(const j of seq){
      const sample=stages[i].includes(j)
-     const data=await p.evaluate(v=>readCapture(v),[i,j-stats.start,w,h,'jpeg',.994,sample||opts.includes('measure')])
+     const data=await p.evaluate(v=>readCapture(v),[i,j-stats.start,w,h,'jpeg',.994,sample||opts.includes('measure'),opts.includes('bare')])
      const buf=Buffer.from(data.image.split(',')[1],'base64')
      if(buf.length<8700||problems.length)throw Error('render error '+i+'/'+j)
      if(stream&&!stream.ff.stdin.write(buf))await once(stream.ff.stdin,'drain')

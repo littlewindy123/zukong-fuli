@@ -148,8 +148,19 @@
       sways.push(()=>{
         if(!cloth.group.visible)return
         let active=false
+        const bent=playKey()==='overpass'
+        const theta=1.13,radius=96,start=347
         for(let v=0;v<rest.length;v+=3){
            const x=rest[v],y=rest[v+1],z=rest[v+2]
+           // Continue the trouser over the folded knee in the low shot.
+           // Preserve the cloth length, rotating each cross section together.
+           if(bent&&y>start){
+             const arc=Math.min(theta,(y-start)/radius),cs=Math.cos(arc),sn=Math.sin(arc)
+             const tail=Math.max(0,y-start-theta*radius)
+             pos.setXYZ(v/3,(x-radius)*cs+radius+sn*tail,start+(radius-x)*sn+tail*cs,z)
+             active=true
+             continue
+           }
            const alt=m[1]*x+m[5]*y+m[9]*z+m[13]
            if(alt<4.3){
              const shift=(4.3-alt)*(4.3-alt)/(8.6-2.*Math.min(0.,alt))+.096
@@ -157,7 +168,14 @@
              pos.setXYZ(v/3,x+lift*m[1],y+lift*m[5],z+lift*m[9]);active=true
            }else if(touched)pos.setXYZ(v/3,x,y,z)
         }
-        if(touched||active)pos.needsUpdate=true
+        if(touched||active){
+          pos.needsUpdate=true
+          if(mesh.userData.kneeBend!==bent){
+            mesh.userData.kneeBend=bent
+            mesh.geometry.computeVertexNormals()
+            mesh.geometry.computeBoundingSphere()
+          }
+        }
         touched=active
       })
     }

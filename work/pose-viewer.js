@@ -98,6 +98,7 @@ function clearPhotoPose(){
  if(!referenceReady)return
  if(rig){useFreePads(rig,current,false);showGlaze(rig,false)}
  ledgeFloor.value=0;plinth.position.y=-.6;uniforms.plantarResponse.set(0,0,0,0);gelTint.value=current
+ dressBeach(false)
  clearReflection()
  referenceReady=null
 }
@@ -107,6 +108,7 @@ function viewPhotoPose(i,plain,W,H,yaw,pitch,zoom,px,py,close,phase=0,press=0,so
  const cfg=isPaneScene(routine)?paneScene(i,routine):isParlorScene(routine)?parlorScene(i,routine):isFloorSequence(routine)?floorScene(i,routine):inSavedSequence(routine)?savedScene(i,routine):isBookmarked(routine)?bookFrame(i,routine):photoPostures[i]
  if(!referenceReady||referenceReady.routine!==routine||referenceReady.i!==i||referenceReady.plain!==plain||current!==i){
   const state=window.alignPhoto({...cfg,plain,displayWidth:W,displayHeight:H,live:true})
+  dressBeach(trackedSandal(i)&&routine==='source'&&!plain,i)
   const ray=state.result[0].ppm
   const depth=i===0||i===2?cfg.F/ray+18:cfg.d
   const pivot=cam.position.clone().addScaledVector(cam.getWorldDirection(new T.Vector3()),depth)
@@ -174,6 +176,7 @@ function viewPhotoPose(i,plain,W,H,yaw,pitch,zoom,px,py,close,phase=0,press=0,so
  const turn=smooth(.001,.32,departure)
  if(turn>.0001)guardFrame(fitted,w*z,h*z,turn,close)
  portraitLight(yaw,y);lightStage(i,yaw,y,0,cam.right-cam.left,cam.top-cam.bottom)
+ if(i===3&&routine==='source')beachLight()
  plinth.visible=grounded(i)
  renderPoseScene(cfg,fitted,departure)
 }
