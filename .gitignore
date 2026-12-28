@@ -51,3 +51,9 @@ work/pair-cards.json
 work/motion-stills.json
 work/pre5.json
 !demo/forma.html
+
+# Bijou uses a local-only asset pack. Publish only these two gameplay exports.
+/bijou/.cache/
+/bijou/vendor/
+!/promo/day2-sole-cover.jpg
+!/promo/day2-sole.mp4

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Forma · 珠光　脚部模拟器</title>
+<style>@CSS@</style></head>
+<body>
+<main id="app" aria-label="Forma 珠光，三维造型室">
+<canvas id="stage" aria-label="三维场景，拖动旋转，滚轮缩放，上下拖动脚趾或拖动珍珠坠" tabindex="0"></canvas>
+<div id="hud">
+ <div class="top start">
+  <div class="select">
+   <button id="scene-btn" class="glass labelBtn" aria-expanded="false" aria-controls="scenes" title="选择场景"><span id="scene-icon">@i:snowflake@</span><span id="scene-title">冬夜礼盒</span>@i:chevron-down@</button>
+   <div id="scenes" class="glass choices" hidden>
+     <button data-room="0">@i:snowflake@冬夜礼盒@i:check@</button>
+     <button data-room="1">@i:sun-high@午后窗边@i:check@</button>
+     <button data-room="3">@i:wind@雾蓝柔光@i:check@</button>
+     <button data-room="2">@i:moon@深色影棚@i:check@</button>
+   </div>
+  </div>
+  <div class="select">
+   <button id="view-btn" class="glass labelBtn" aria-expanded="false" aria-controls="views" title="切换镜头">@i:viewfinder@<span id="view-title">近景</span>@i:chevron-down@</button>
+   <div id="views" class="glass choices" hidden>
+     <button data-cam="0">@i:viewfinder@近景@i:check@</button>
+     <button data-cam="1">@i:flip-horizontal@俯视@i:check@</button>
+     <button data-cam="2">@i:shoe@侧面@i:check@</button>
+     <button data-cam="12">@i:focus-2@跟掌侧拍@i:check@</button>
+     <button data-cam="3">@i:zoom@甲面@i:check@</button>
+     <button data-cam="4">@i:focus-2@全景@i:check@</button>
+     <button data-cam="5">@i:wind@悬空@i:check@</button>
+     <button data-cam="10">@i:stretching@正面@i:check@</button>
+     <button data-cam="16">@i:stretching@错落双足@i:check@</button>
+     <button data-cam="17">@i:focus-2@屈趾特写@i:check@</button>
+     <button data-cam="18">@i:flip-horizontal@贴地低拍@i:check@</button>
+     <button data-cam="19">@i:wind@侧面绷伸@i:check@</button>
+     <button data-cam="15">@i:wind@侧前近拍@i:check@</button>
+     <button data-cam="14">@i:focus-2@双足正面@i:check@</button>
+     <button data-cam="13">@i:stretching@坐姿@i:check@</button>
+     <button data-cam="11">@i:viewfinder@低机位@i:check@</button>
+     <button data-cam="7">@i:circle-dot@互动台@i:check@</button>
+     <button data-cam="8">@i:stretching@踝部@i:check@</button>
+     <button data-cam="9">@i:shoe@试鞋@i:check@</button>
+   </div>
+  </div>
+  <button id="screening" class="glass labelBtn" title="18 秒实时演示 · C" aria-label="播放 18 秒实时演示">@i:movie@<span>展映</span></button>
+ </div>
+ <div class="top end">
+  <div class="glass textiles" role="group" aria-label="袜饰">
+   <button aria-label="原肤" data-sock="0" data-tip="原肤"><i></i></button>
+   <button aria-label="珍珠白薄袜" data-sock="1" data-tip="珍珠白"><i></i></button>
+   <button aria-label="烟灰薄袜" data-sock="2" data-tip="烟灰"><i></i></button>
+   <button aria-label="墨黑薄袜" data-sock="3" data-tip="墨黑"><i></i></button>
+  </div>
+  <div class="glass shutter">
+    <button id="book" data-tip="造型册 · L" aria-label="打开造型册">@i:bookmarks@</button>
+    <button id="shot" data-tip="拍照 P · 4K 精拍 Shift＋P" aria-label="保存照片，Shift 加 P 精拍">@i:camera@</button>
+    <button id="video" data-tip="录制无界面视频 · V" aria-label="录制视频">@i:video@</button>
+    <button id="hide" data-tip="隐藏界面 · H" aria-label="隐藏界面">@i:eye-off@</button>
+    <button id="expand" data-tip="全屏 · F" aria-label="切换全屏">@i:arrows-diagonal@</button>
+  </div>
+ </div>
+ <button class="glass" id="ticker" aria-label="结束录制" hidden><i></i><span id="rec-kind">录动作</span><span id="rec-time">0.0s</span>@i:player-stop@</button>
+ <aside id="tray" class="glass tray" aria-label="造型控制">
+   <header><h1 id="panel-title">姿态</h1>
+     <div id="sides" class="segment" role="group" aria-label="选择控制侧">
+       <button data-side="1">左脚</button><button data-side="2">双脚</button><button data-side="0">右脚</button>
+     </div>
+     <button id="close" class="quiet" aria-label="收起面板" title="收起">@i:x@</button>
+   </header>
+   <div id="pose" class="panel">
+     <div class="option" id="body-part">
+       <div class="segment">
+         <button data-joint="0">脚趾</button><button data-joint="1">脚踝</button><button data-joint="2" title="按键操控 · K">按键</button>
+       </div>
+       <button class="reset-row" id="atlas" title="显示实际关节位置 · G">@i:bone@骨架</button>
+     </div>
+     <div id="toe-panel">
+     <div class="digits" id="digits"></div>
+     <hr>
+     <div id="pivot" class="digits"></div>
+     <div class="presets" role="group" aria-label="快捷造型">
+        <button data-preset="0">自然</button><button data-preset="1">张开</button>
+        <button data-preset="2">蜷趾</button><button data-preset="3">翘趾</button><button data-preset="4">踮脚</button>
+     </div>
+     <p class="note">@i:hand-finger@上下拖动弯趾，横拖拇趾或小趾可单独展开</p>
+     </div>
+     <div id="keys-panel" hidden>
+       <div class="option"><span>多指联动</span><output id="keys-hint">按住发力，松开回弹</output></div>
+       <div class="key-bed" id="toe-keys" role="group" aria-label="脚趾控制键"></div>
+       <div class="key-coupled" id="foot-keys" role="group" aria-label="张合与提踵"></div>
+       <div class="segment wide" id="direction"><button data-keydir="1">@i:arrow-up@抬趾</button><button data-keydir="-1">@i:arrow-down@蜷趾</button></div>
+       <div class="rec-tools"><button id="keys-record">@i:player-record@<span>录动作</span></button>
+        <button id="keys-hold" title="保留当前造型 · 回车">@i:focus-2@定格</button></div>
+       <p class="tip">按 1–5 控制各趾，6 张开，7 提踵。按住 Shift 反向，回车定格。</p>
+     </div>
+     <div id="leg-panel" hidden>
+       <div class="digits" id="ankle-ranges"></div>
+       <div class="presets">
+         <button data-leg="0">落地</button><button data-leg="1">轻抬</button>
+         <button data-leg="2">勾脚</button><button data-leg="3">绷脚</button>
+       </div>
+       <p class="note">@i:hand-move@拖动脚背，控制抬起和移位</p>
+     </div>
+   </div>
+   <div id="shape" class="panel" hidden>
+     <div class="segment wide" id="styles">
+        <button data-last="0">玉兰</button><button data-last="1">鸢尾</button>
+        <button data-last="2">山茶</button><button data-last="3">白芍</button>
+        <button data-last="4" title="参考一 · 窄跟收腰">铃兰</button><button data-last="5" title="参考二 · 长趾渐收">栀子</button>
+        <button data-last="6" title="宽跟厚掌">木槿</button><button data-last="7" title="窄长轮廓">紫藤</button>
+        <button data-last="8" title="掌垫饱满">海棠</button><button data-last="9" title="修长趾列">清荷</button>
+        <button data-last="10" title="窄跟长二趾">水仙</button><button data-last="11" title="前宽后稳">茉莉</button>
+        <button data-last="12" title="窗边 · 柔和脚背">初晴</button>
+        <button id="window-portrait" title="切换至初晴双足、自然站姿和午后窗光">@i:sun-high@窗边预览</button>
+     </div>
+     <p id="last-description" aria-live="polite"></p>
+     <div class="option"><div class="segment">
+       <button data-shape-page="0">轮廓</button><button data-shape-page="2">足底</button><button data-shape-page="1">趾长</button>
+     </div><button class="reset-row" id="shape-default">@i:restore@还原</button></div>
+     <div class="digits" id="anatomy"></div><div class="digits" id="lengths" hidden></div>
+     <div class="digits" id="plantar" hidden></div>
+     <button id="inspect-soles" class="bar">@i:flip-horizontal@看足底</button>
+     <p class="note" id="shape-note"></p>
+   </div>
+   <div id="motion" class="panel" hidden>
+
+     <div class="program">
+       <button data-motion="unwind" title="双脚轮流舒展、回勾，观察趾腹与足弓的变化">@i:wind@轻展回勾@i:check@</button>
+       <button data-motion="bloom" title="大拇趾和小趾独立展开，其他脚趾错拍屈伸">@i:arrows-left-right@双足开合@i:check@</button>
+       <button data-motion="lotus" title="一前一后，两脚错开舒展、回卷，再交换节奏">@i:stretching@错落舒展@i:check@</button>
+       <button data-motion="fold" title="从 123 帧提取三次卷趾，拇趾独立活动，末尾加回位">@i:wave-sine@实拍卷趾@i:check@</button>
+       <button data-motion="rock" title="脚跟着地，拇趾和外侧脚趾交替抬起">@i:flip-horizontal@交替抬趾@i:check@</button>
+       <button data-motion="point" title="小腿带动脚踝，绷脚和勾脚交替">@i:arrow-down@勾绷交替@i:check@</button>
+       <button data-motion="glide" title="从新视频的 96 帧提取前伸、转踝和脚趾变化，末段平滑回位">@i:wind@实拍前伸@i:check@</button>
+       <button data-motion="stride" title="由真人视频提取的跟掌交替动作，循环末尾含回位">@i:wave-sine@实拍换重心@i:check@</button>
+       <button data-motion="seated" title="脚跟贴地，脚趾先后舒展">@i:stretching@坐姿舒展@i:check@</button>
+       <button data-motion="cross">@i:wind@交叠轻摆@i:check@</button>
+       <button data-motion="pair">@i:stretching@双脚轻晃@i:check@</button>
+       <button data-motion="sole">@i:flip-horizontal@足底舒展@i:check@</button>
+       <button data-motion="wave">@i:wave-sine@依次抬趾@i:check@</button>
+       <button data-motion="fan">@i:arrows-left-right@张开收回@i:check@</button>
+       <button data-motion="rise">@i:arrow-up@提踵落地@i:check@</button>
+       <button data-motion="step">@i:shoe@轻步换重心@i:check@</button>
+     </div>
+     <div class="transport">
+        <button id="pause" aria-label="播放或暂停">@i:player-play@@i:player-pause@</button>
+        <input id="seek" aria-label="动作进度" type="range" min="0" max="1000" value="0">
+        <output id="when">0.0 s</output>
+     </div>
+     <div class="option"><span>速度</span><div id="speeds" class="segment">
+        <button data-speed="0.5">0.5×</button><button data-speed="1">1×</button><button data-speed="1.5">1.5×</button>
+     </div></div>
+     <button class="bar" id="stop">@i:shoe@双脚落地</button>
+     <div class="rec-tools">
+        <button id="track">@i:player-record@<span id="track-name">录动作</span></button>
+        <button id="my-take" data-motion="custom" disabled>@i:player-play@<span id="take-name">回放</span></button>
+     </div>
+   </div>
+   <div id="look" class="panel" hidden>
+     <div class="option"><span>试穿</span><output id="fit-label">自由姿态</output></div>
+     <div class="segment wide" id="footwear">
+       <button data-wear="0">赤足</button>
+       <button data-wear="1">夜宴</button>
+       <button data-wear="2">香槟</button>
+       <button data-wear="3" title="珍珠蝴蝶结 · 黑漆皮粗跟">墨缎</button>
+     </div>
+     <div class="option"><span>美甲</span><output id="finish-label">自然透粉</output></div>
+     <div class="colors" role="group" aria-label="美甲">
+        <button data-color="6" aria-label="自然透粉" data-tip="自然透粉"><i></i></button>
+        <button data-color="7" aria-label="樱粉银砂" data-tip="樱粉银砂"><i></i></button>
+        <button data-color="0" aria-label="红丝绒" data-tip="红丝绒"><i></i></button>
+        <button data-color="1" aria-label="蔷薇冻" data-tip="蔷薇冻"><i></i></button>
+        <button data-color="2" aria-label="法式白" data-tip="法式白"><i></i></button>
+        <button data-color="3" aria-label="星月蓝" data-tip="星月蓝"><i></i></button>
+        <button data-color="4" aria-label="黑樱桃" data-tip="黑樱桃"><i></i></button>
+        <button data-color="5" aria-label="裸杏" data-tip="裸杏"><i></i></button>
+     </div>
+     <hr>
+     <div class="option"><span>脚链</span><output id="buckle-info"></output></div>
+     <div class="segment wide">
+       <button data-jewel="0">无</button><button data-jewel="1">珍珠</button>
+       <button data-jewel="2">黑曜</button><button data-jewel="3">金坠</button>
+     </div>
+     <div class="option"><span>袜饰</span></div>
+     <div class="segment wide">
+       <button data-sock="0">原肤</button><button data-sock="1">珍珠白</button>
+       <button data-sock="4" aria-label="月白针织袜">月白</button><button data-sock="2">烟灰</button><button data-sock="3">墨黑</button>
+     </div>
+     <div class="digits" id="density-row" hidden></div>
+     <button class="bar" id="book-look">@i:bookmarks@造型册</button>
+   </div>
+   <div id="light" class="panel" hidden>
+     <div class="segment wide" id="surface">
+       <button data-surface="0">皮肤</button><button data-surface="1">素模</button>
+       <button data-surface="2">线框</button><button data-surface="3">权重</button>
+     </div>
+     <div class="digits" id="tuning"></div>
+     <div class="option"><span>画质</span><output id="grade-name"></output></div>
+     <div class="segment wide" id="quality" aria-label="画面质量">
+       <button data-grade="0">流畅</button><button data-grade="1">精细</button><button data-grade="2">极致</button>
+     </div>
+     <button class="bar" id="anatomy-overlay">@i:bone@显示骨架</button>
+     <button class="bar" id="natural">@i:adjustments@恢复默认光影</button>
+   </div>
+   <div id="activity" class="panel" hidden>
+     <button class="bar" id="touch-mode" aria-pressed="false">@i:hand-finger@触压回弹</button>
+     <div class="digits" id="touch-speed" hidden><label><span>力度</span><input type="range" min="20" max="100" value="74" id="touch-power" aria-label="力度"><output id="touch-value">74%</output></label></div>
+     <hr>
+     <div class="option"><strong>自由落珠</strong><output id="ball-total">0 / 4</output></div>
+     <div class="orb-set">
+       <button data-ball="0" title="适中的弹性"><i></i>月白</button>
+       <button data-ball="1" title="更轻，更有弹性"><i></i>石榴</button>
+       <button data-ball="2" title="重量更大，弹性弱"><i></i>夜蓝</button>
+     </div>
+     <div class="rec-tools">
+       <button id="drop" class="primary">@i:sparkles@投下一颗</button>
+       <button id="clear-balls" disabled>@i:rotate-2@清空</button>
+     </div>
+     <p class="tip">按住珠子拖动，松手抛出。试着抬趾把它顶起来。</p>
+     <hr>
+     <div class="option"><strong>星珠接力</strong><output id="best-score">目标 8 连击</output></div>
+     <p class="tip">等光圈变金，按 A 或 D 颠起星珠。也可以点画面左右两侧。</p>
+     <div class="rec-tools">
+       <button id="juggle" class="primary">@i:device-gamepad-2@开始挑战</button>
+       <button id="watch">@i:player-play@看演示</button>
+     </div>
+   </div>
+ </aside>
+ <button id="tactile" hidden class="glass">@i:hand-finger@触压中 @i:x@</button>
+ <nav class="glass dock" aria-label="工作室工具">
+   <button id="play" aria-label="播放交叠轻摆" data-tip="播放交叠轻摆 · 空格">@i:player-play@@i:player-pause@</button>
+   <button data-panel="pose" aria-controls="pose">@i:hand-move@姿态</button>
+   <button data-panel="shape" aria-controls="shape">@i:ruler-measure@脚型</button>
+   <button data-panel="motion" aria-controls="motion">@i:wave-sine@动作</button>
+   <button data-panel="look" aria-controls="look">@i:diamond@搭配</button>
+   <button data-panel="light" aria-controls="light">@i:adjustments-horizontal@光影</button>
+   <button data-panel="activity" aria-controls="activity">@i:device-gamepad-2@互动</button>
+   <div class="divider"></div>
+   <button id="reset" aria-label="全部重置" data-tip="全部重置 · R">@i:rotate-2@</button>
+ </nav>
+</div>
+<section id="match" aria-label="星珠接力" hidden>
+  <button class="glass" id="leave">@i:chevron-left@工作室</button>
+  <div class="glass" id="score"><span>星珠接力</span><strong id="count">00</strong><span>/</span><span id="target-count">08</span><small id="max-text"></small></div>
+  <button class="glass" id="auto-control">看演示</button>
+  <div id="response"></div>
+  <div id="match-message"><strong id="signal"></strong><span id="description"></span></div>
+  <div id="pads">
+    <button id="hit-0" class="glass"><kbd>A</kbd>画面左侧</button>
+    <button id="hit-1" class="glass">画面右侧<kbd>D</kbd></button>
+  </div>
+  <div id="summary" class="glass" hidden>
+    <div class="result-star">@i:sparkles@</div>
+    <h2 id="result-title"></h2>
+    <p id="result-line"></p>
+    <p id="result-help"></p>
+    <button class="bar primary" id="again">再来一局</button>
+    <button class="bar" id="continue">挑战无尽模式</button>
+    <button class="bar" id="back-to-room">回到工作室</button>
+  </div>
+</section>
+<dialog id="collection" class="glass" aria-labelledby="book-title">
+  <header><h1 id="book-title">造型册</h1><button id="close-book" class="quiet" aria-label="关闭造型册">@i:x@</button></header>
+  <div class="book-grid" id="slots"></div>
+  <p id="book-status" role="status">保存当前脚型、姿态、穿搭、镜头与光影</p>
+  <div class="rec-tools">
+    <button id="import-scene">@i:file-import@导入造型</button>
+    <button id="export-scene" class="primary">@i:file-export@导出当前造型</button>
+  </div>
+  <input id="infile" type="file" accept=".json,application/json" hidden>
+</dialog>
+<template id="slot-ui">
+  <article class="slot">
+     <button class="slot-image"><img alt="" hidden><span class="empty">@i:bookmark-plus@存入此格</span><span class="slot-number"></span></button>
+     <div class="slot-meta"><span></span><button class="slot-update" title="用当前造型替换" aria-label="替换">@i:bookmark-edit@</button><button class="slot-clear" title="移除" aria-label="移除">@i:trash@</button></div>
+  </article>
+</template>
+<div id="screen-controls" class="glass" aria-label="实时展映控制" hidden>
+  <button id="screen-pause" aria-label="暂停展映">@i:player-pause@@i:player-play@</button>
+  <span id="screen-name"></span>
+  <input id="screen-time" type="range" min="0" step="1" max="1800" aria-label="展映进度" value="0">
+  <button id="screen-take" class="primary" title="开始控制当前造型">接手</button>
+  <button id="screen-close" title="返回之前的造型 · Esc" aria-label="结束展映">@i:x@</button>
+</div>
+<button id="show" class="glass" aria-label="显示界面" title="显示界面" hidden>@i:eye@</button>
+<div id="toast" role="status"></div>
+<div id="load">
+  <div class="intro">@i:snowflake@<strong>Forma</strong><span>珠光</span></div>
+  <div class="sweep"></div>
+  <p id="loading-note">正在准备三维场景</p>
+  <button id="retry" hidden>重新加载</button>
+</div>
+</main>
+<script>@JS@</script></body></html>
