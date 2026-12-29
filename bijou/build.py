@@ -9,8 +9,8 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-LIB = Path(os.environ.get("BIJOU_VENDOR", ROOT.parent / "work")).resolve()
-ASSETS = Path(os.environ.get("BIJOU_ASSETS", ROOT / ".cache")).resolve()
+LIB = Path(os.environ.get("BIJOU_VENDOR") or ROOT.parent / "work").resolve()
+ASSETS = Path(os.environ.get("BIJOU_ASSETS") or ROOT / ".cache").resolve()
 OUT = ROOT.parent / "outputs" / "bijou" / "index.html"
 FILES = {"MESH": "model.gz", "GRAIN": "grain.webp", "WALNUT": "walnut.webp", "META": "model.json"}
 
