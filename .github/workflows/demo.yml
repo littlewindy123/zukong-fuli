@@ -15,7 +15,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
@@ -24,6 +24,20 @@ jobs:
           sparse-checkout: |
             /demo/
             /promo/bailu-v6.mp4
+            /prepare.py
+            /requirements.txt
+            /work/
+            /bijou/build.py
+            /bijou/src/
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - name: Rebuild the studio and check the Bijou bundle without model assets
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python prepare.py --build
+          python demo/build-check.py
+          python bijou/build.py --check
       - name: Install browser and geometry test dependencies
         run: >-
           npm install --prefix "$RUNNER_TEMP/forma"
@@ -38,4 +52,9 @@ jobs:
       - name: Check the rendered forefoot mesh
         env:
           NODE_PATH: ${{ runner.temp }}/forma/node_modules
-        run: node demo/mesh-check.cjs demo/forma.html --stress --mixed
+        run: |
+          node demo/mesh-check.cjs demo/forma.html --stress --mixed --corners
+          if ! cmp -s demo/forma.html outputs/forma.html; then
+            node demo/smoke.cjs outputs/forma.html
+            node demo/mesh-check.cjs outputs/forma.html --stress --mixed
+          fi
