@@ -23,6 +23,14 @@ __pycache__/
 *.gif
 *.mp4
 *.mov
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.blend
+*.blend1
+*.usd
+*.usdz
 *.bin
 *.gz
 *.pack
@@ -52,8 +60,18 @@ work/motion-stills.json
 work/pre5.json
 !demo/forma.html
 
-# Bijou uses a local-only asset pack. Publish only these two gameplay exports.
+# Keep local models and asset manifests out of public commits.
+model.json
+/private/
+/model-source/
 /bijou/.cache/
 /bijou/vendor/
+# Standalone comparison player and approved, flattened renders only.
+!/demo/index.html
+!/promo/bailu-v6.mp4
+!/promo/bailu-v6-cover.jpg
+!/promo/forma-motion.webp
+!/promo/forma-motion.jpg
+!/demo/studio.jpg
 !/promo/day2-sole-cover.jpg
 !/promo/day2-sole.mp4

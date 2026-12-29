@@ -1,71 +1,51 @@
-# 足控福利
+<p align="center">
+<a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="promo/forma-motion.jpg">
+    <img src="promo/forma-motion.webp" width="100%" alt="Forma 白露 V6，同一段提踵和卷趾动作的表面渲染与关节回放。点击查看 15.2 秒短片。">
+  </picture>
+</a>
+</p>
 
-Forma 是一套本地运行的三维足部动作展示和视频对照工具。项目包含 5 款虚拟模型的造型参数、8 段编排、14 段按关键姿势重建的动作和 5 组单机位跟踪数据。原片选段共 819 帧。受遮挡的动作和深度由模型推算。
+<p align="center">
+  <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4"><strong>技术短片</strong></a> ·
+  <a href="https://github.com/littlewindy123/zukong-fuli/raw/refs/heads/main/demo/forma.html"><strong>离线工作室</strong></a> ·
+  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip">项目 ZIP</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-## Day 2 · 足弓阴影与脚趾回勾
+# Forma · 三维足部建模与动画
 
-[![同款烟灰色薄袜，左边是上版，右边是新版。点击查看 8 秒同步实录。](promo/day2-sole-cover.jpg)](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/day2-sole.mp4)
+脚趾放松时为什么看着还在用力？我们把五趾拆开看，逐个转到正面和侧面，再把它们放回同一段动作。**白露 V6** 调整了每根趾的轴线、关节弯曲和相邻接触。上方两幅画面共用同一套动作数据，左边看表面，右边看关节。
 
-[播放或下载左右同步视频](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/day2-sole.mp4) · [看这次的源码和复测方法](bijou/README.md)
+## 从这里开始
 
-看左边脚心那块三角形的暗影。用照片做参考时，我们高估了足弓的凹陷，渲染时内侧又没吃到足够的补光。今天把弧度调缓，重新分配了足底的间接光，也微调了小趾长度和弯曲时的趾根褶皱。
+- **看成片。** [白露 V6](promo/bailu-v6.mp4) 长 15.2 秒，60 fps，英文字幕，无声。另有[高清封面](promo/bailu-v6-cover.jpg)。
+- **对照关节。** 解压[项目 ZIP](https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip)，打开 `demo/index.html`。选「叠加」并拖动白线，或用方向键逐帧看。
+- **调整模型。** 在 [forma.html](demo/forma.html) 文件页点 **Download raw file**，用支持 WebGL 2 的浏览器打开。单个文件即可离线使用。
 
-两边都是「初晴」穿烟灰色薄袜做「双足开合」。镜头、场景和动作时间一致。第 2 秒看足弓，第 3 秒看脚趾回勾。视频为 1920 × 1080、60 帧/秒、8 秒，无音轨。
+工作室提供三种程序化预设。影片使用 **Bijou** 的白露模型。仓库包含白露的造型与动画代码，原始人体网格、贴图和参考影像保留在本地。
 
-[基础版](demo/forma.html) 可以直接下载后在浏览器里打开。视频里的新版使用独立的本地模型资源，仓库提供实时渲染源码和测试。
+## 试一次回勾
 
-## 《夜色》
+在工作室按 `G` 聚焦足趾，打开「关节示意」，把时间从 **1.15 秒** 拖到 **3.20 秒**。再切到「足底」或「白模」，试着调短第二趾，观察关节位置和轮廓如何一起变化。
 
-<a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/forma-night.mp4"><img src="promo/forma-night-cover.jpg" alt="Forma 夜色，金链与绛红甲面" width="302"></a>
+[![公开三维工作室，暮蓝灯光下的前掌近景与五趾关节示意](demo/studio.jpg)](demo/README.md)
 
-[播放或下载配乐版](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/forma-night.mp4) · [静音版](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/forma-night-silent.mp4) · [封面](promo/forma-night-cover.jpg) · [X 配文](promo/forma-night-X.txt)
+[操作与构建指南](demo/README.md) · [网格生成](work/model.py) · [五趾运动链](work/toe-rig.js) · [离线测试](demo/smoke.cjs)
 
-18 秒竖版循环。画面来自项目的 WebGL 三维模型，使用原创配乐。两个版本均为 1080 × 1350、60 帧/秒的 H.264 视频。配乐版带有 AAC 立体声音轨。
+## V6 改了什么
 
-## 在另一台电脑上打开
+- **放松与回勾分开调。** 减轻放松时的侧偏，让每根趾按自己的节奏弯曲。甲片与甲床共用局部坐标。[趾形](bijou/src/bailu-digits.js) · [甲床](bijou/src/bailu-beds.js)
+- **贴合时给相邻趾留空间。** 中间三趾靠近时，接触侧略微压平。展开后释放这部分形变。袜尖则跟随前掌和软组织一起变化。[接触形变](bijou/src/bailu-contact.js) · [袜面](bijou/src/silk.js)
+- **录制后还能对上原动作。** 保存卷趾的混合权重，回放时对照十片趾甲的位置。旧格式仍可读取。[录制回放](bijou/src/take.js) · [误差检查](bijou/tests/take-check.cjs)
 
-```sh
-git clone https://github.com/littlewindy123/zukong-fuli.git
-cd zukong-fuli
-```
+Bijou 提供 14 款脚型、16 段内置动作、10 款袜子和 7 款脚链。短片使用雾蓝菱格与银月脚链，另行编排镜头和动作。骨骼外形用于解释动画绑定。
 
-下载完成后，双击 [demo/forma.html](demo/forma.html) 即可离线使用基础版。它使用程序生成的网格，支持旋转、调整和线框预览，需要浏览器开启 WebGL 2。完整版的五组原片对照和三维动作放映室需要另备本地资源。
+[白露 V6 实现与本地复测](bijou/README.md) · [影片与历史对照](promo/README.md) · [早期动作研究](docs/research.md)
 
-## 重建基础版
+## 帮我们看一眼
 
-开发环境使用 Windows x64、Git 和 Python 3.12 或更新版本。测试环境为 Python 3.13。
+如果某个角度还是让你觉得别扭，欢迎[发一条反馈](https://github.com/littlewindy123/zukong-fuli/issues/new?template=motion.yml)。告诉我们**第几秒、哪个视角、哪根趾**，或者附上模型截图。我们会更容易复现你看到的问题。
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe prepare.py --build
-```
-
-脚本从固定版本获取 Humanoit 源码，并校验 Three.js、Tabler Icons、esbuild 和 fflate 软件包的 SHA-256。只需准备依赖时可省略 `--build`。构建结果在 `outputs/forma.html`，不会覆盖仓库内的演示文件。
-
-## 继续开发完整版
-
-准备好依赖后，在 `work` 目录执行相应脚本。本地专用资源不会随仓库分发。
-
-1. 模型与皮肤。使用本机获授权的包和转换流程。现有脚本 `acquire.mjs` 读取本地 `body.pack`，`limb.mjs` 把 `form.bin` 转换为 `legs.gz`。需另备 `porcelain-color.png`、`porcelain-gray.png` 与 `porcelain-normal.png`。
-2. 三维研究版。模型与纹理齐备后执行 `python feet.py study`，生成 `work/study.html`。
-3. 完整展示。另需 `shapes.json`、`pair-cards.json` 以及 `tracking/paired0.mp4` 到 `tracking/paired4.mp4` 等本地预览和对照片段。第二、第四、第五组另有同帧素足版，命名为 `paired1-clear.mp4`、`paired3-clear.mp4` 和 `paired4-clear.mp4`。执行 `python feet.py dev`，生成 `work/test-feet.html`。
-4. 放映室。使用 Node.js、Playwright、FFmpeg 和 Python 视频依赖。准备本地的 `tracking/first-frames.json` 和视频后运行 `node tracking/reel-record.cjs`，再运行 `python tracking/build-screen.py verify`。生成的离线页面与 `forma-clips` 目录需要放在一起。
-
-## 代码目录
-
-- [宣传片制作](promo/README.md) 包含拍摄、剪辑、配乐、片名合成和逐帧验证脚本。
-
-- `work/feet.py` 组装交互展示，`work/curator.js` 与 `work/bare-ui.js` 管理播放和视角。
-- `work/motion-*.js`、`work/pose-viewer.js` 负责驱动脚踝、前掌和脚趾。
-- `work/tracking/` 包含拟合、轨迹、碰撞检查、渲染和端到端测试。
-- `work/screen.tpl`、`work/screen.js`、`work/screen.css` 组成静音放映室。
-- `work/model.py` 和 `work/build.py` 提供不依赖真人视频和 Epic 模型的早期程序化示例。
-
-## 本地资源
-
-公开仓库包含项目源码、去标识化的数值参数、基础示例、Day 2 对比视频与《夜色》宣传素材。完整版本另需在本机依法取得的人体模型、皮肤贴图及自行提供的视频和预览文件。请将这些资源保留在本地。请勿公开含有授权资源的 HTML、未获授权的原始片段、用户资料或登录凭据。
-
-## 依赖
-
-Humanoit 基于 [azakhary/humanoit](https://github.com/azakhary/humanoit/tree/29ef3b4d429ff6211194d36fe369158e784d0e1c) 的代码，局部修改见 `work/patches`，随附原 MIT 许可声明。另使用 Three.js、Tabler Icons 和 fflate。第三方资源适用各自的许可条款。
+[参与开发](CONTRIBUTING.md) · [公开演示检查](https://github.com/littlewindy123/zukong-fuli/actions/workflows/demo.yml) · [依赖与素材范围](docs/research.md#依赖与素材范围)

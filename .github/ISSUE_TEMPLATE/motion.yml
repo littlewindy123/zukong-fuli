@@ -1,0 +1,32 @@
+name: 动作、造型或显示问题 · Motion and rendering
+description: 指出具体时刻、视角或操作，帮助复现。Share a pose, view or interaction.
+body:
+  - type: dropdown
+    id: surface
+    attributes:
+      label: 你看到的是哪一版？ / Where did you see it?
+      options:
+        - 公开工作室 / 3D studio
+        - V6 短片或同步回放 / Film or replay
+        - Bijou 本地构建 / Local build
+        - 其他 / Other
+  - type: textarea
+    id: observation
+    attributes:
+      label: 哪个细节不自然，或者什么功能没有按预期工作？ / What looked or behaved wrong?
+      placeholder: 例如在足底视角下，回勾时第四趾突然向外跳动。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何重现？ / How can we reproduce it?
+      description: 请尽量提供动作时间、视角、脚型和相关设置。Time, view, preset and settings help.
+      placeholder: "3.20 s · Sole · Greek · Joints on"
+  - type: input
+    id: environment
+    attributes:
+      label: 设备、浏览器或提交号 / Device, browser or commit
+  - type: markdown
+    attributes:
+      value: 可以附上公开模型的截图。请勿上传真人参考图、私有模型、贴图、构建包或凭据。Please keep private assets and credentials out of reports.

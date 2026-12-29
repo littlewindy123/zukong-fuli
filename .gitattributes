@@ -2,3 +2,5 @@
 demo/forma.html -text -diff
 promo/*.mp4 -text -diff
 promo/*.jpg -text -diff
+promo/*.webp -text -diff
+demo/*.jpg -text -diff
