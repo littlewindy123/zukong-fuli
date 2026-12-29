@@ -1,28 +1,80 @@
-let frameId,last
-function stop(){spin=false;anim=null;$('#spin').classList.remove('active');cancelAnimationFrame(frameId)}
+const timeline=$('#timeline'),play=$('#play')
+let frameId=null,last=0,playStart=0
+function toggle(button,on){
+ button.classList.toggle('active',on)
+ button.setAttribute('aria-pressed',String(on))
+}
+function clockUI(){
+ const ticks=Math.round(time*100),value=(ticks/100).toFixed(2)
+ timeline.value=ticks
+ timeline.style.setProperty('--v',ticks/duration+'%')
+ timeline.setAttribute('aria-valuetext',value+' '+t('seconds'))
+ $('#elapsed').textContent=value
+}
+function setWire(on){lines.visible=on;toggle($('#wire'),on)}
+function setRig(on){showJoints=on;rig.show(on);toggle($('#rig'),on)}
+function schedule(){
+ if(frameId===null)frameId=requestAnimationFrame(frame)
+}
+function setPlaying(on){
+ playing=on;toggle(play,on)
+ play.dataset.label=on?'pause':'play'
+ play.title=t(play.dataset.label)
+ play.setAttribute('aria-label',play.title)
+ if(on){playStart=performance.now()-1000*time;schedule()}
+}
+play.onclick=()=>setPlaying(!playing)
+timeline.oninput=()=>{
+ setPlaying(false)
+ time=Number(timeline.value)/100
+ clockUI();applyPose();render()
+}
+$('#rig').onclick=()=>{setRig(!showJoints);render()}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){setPlaying(false);stop()}
+})
+function stop(){
+ if(anim)focus=Number(detail)
+ spin=false;anim=null;toggle($('#spin'),false)
+ if(!playing){cancelAnimationFrame(frameId);frameId=null}
+}
 function frame(now){
+ frameId=null
+ if(playing){
+  time=Math.max(0,now-playStart)/1000%duration
+  applyPose();clockUI()
+ }
  if(spin)az+=Math.min(.04,(now-last)*.00047)
  if(anim){
   let t=clamp((now-anim.start)/330,0,1),w=smooth(0,1,t)
-  ;[az,el,dx,dy,zoom]=anim.from.map((v,i)=>v+(anim.to[i]-v)*w)
+  ;[az,el,dx,dy,zoom,focus]=anim.from.map((v,i)=>v+(anim.to[i]-v)*w)
   if(t>=1)anim=null
  }
  last=now;render()
- if(anim||spin)frameId=requestAnimationFrame(frame)
+ if(anim||spin||playing)schedule()
 }
 function setView(i){
  stop();view=i;select('#views button',i)
  const half=Math.PI/2-.0001
  const [a,e]=[[.82,.625],[0,half],[state.side*half,.045],[-state.side*half,.045],[0,-half]][i]
- anim={start:performance.now(),from:[az,el,dx,dy,zoom],to:[az+Math.atan2(Math.sin(a-az),Math.cos(a-az)),e,0,0,(i===1||i===4)?Math.min(1,span()*zoom*height/(365*width)):1]}
- frameId=requestAnimationFrame(frame)
+ transition(az+Math.atan2(Math.sin(a-az),Math.cos(a-az)),e)
+}
+function transition(a,e){
+ const instant=matchMedia('(prefers-reduced-motion:reduce)').matches
+ anim={start:performance.now()-(instant?360:0),from:[az,el,dx,dy,zoom,focus],to:[a,e,0,0,1,Number(detail)]}
+ schedule()
+}
+$('#detail').onclick=()=>{
+ stop();detail=!detail;toggle($('#detail'),detail)
+ stage.classList.toggle('detail',detail)
+ transition(az,el)
 }
 all('#views button').forEach((b,i)=>b.onclick=()=>setView(i))
 function setMode(m){mode=m;select('#orbit,#pan',m);canvas.style.cursor=m?'move':'grab'}
 $('#orbit').onclick=()=>setMode(0);$('#pan').onclick=()=>setMode(1)
 $('#fit').onclick=()=>setView(view)
-$('#wire').onclick=e=>{lines.visible=!lines.visible;e.currentTarget.classList.toggle('active',lines.visible);render()}
-$('#spin').onclick=e=>{if(spin)return stop();stop();view=0;select('#views button',0);spin=true;last=performance.now();e.currentTarget.classList.add('active');frameId=requestAnimationFrame(frame)}
+$('#wire').onclick=()=>{setWire(!lines.visible);render()}
+$('#spin').onclick=e=>{if(spin)return stop();stop();view=0;select('#views button',0);spin=true;last=performance.now();toggle(e.currentTarget,true);schedule()}
 const touches=new Map()
 function pinch(){const [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 canvas.oncontextmenu=e=>e.preventDefault()
@@ -42,7 +94,9 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>touches.delete(e.pointerId)
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.48,4);render()},{passive:false})
 window.onkeydown=e=>{
- if(e.key.toLowerCase()==='f')setView(view)
+ if(e.key===' '&&e.target===document.body){e.preventDefault();if(!e.repeat)play.click()}
+ if(e.key.toLowerCase()==='g'&&!e.ctrlKey&&!e.metaKey&&!e.repeat)$('#detail').click()
+ if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey)setView(view)
  if(e.ctrlKey||e.metaKey){
  if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'#redo':'#undo').click()}
  if(e.key.toLowerCase()==='y'){e.preventDefault();$('#redo').click()}
@@ -51,7 +105,17 @@ window.onkeydown=e=>{
 $('#save').onclick=()=>{
  render()
  const c=document.createElement('canvas'),ct=c.getContext('2d')
- c.width=canvas.width;c.height=canvas.height;ct.fillStyle='#f2f3f5';ct.fillRect(0,0,c.width,c.height);ct.drawImage(canvas,0,0)
+ c.width=canvas.width;c.height=canvas.height
+ ct.save()
+ ct.scale(c.width,c.height)
+ const gradient=ct.createRadialGradient(.48,.42,0,.48,.42,.78)
+ backdrops[state.scene].forEach((color,i)=>gradient.addColorStop([0,.67,1][i],color))
+ ct.fillStyle=gradient;ct.fillRect(0,0,1,1)
+ ct.restore();ct.drawImage(canvas,0,0)
  const a=document.createElement('a');a.download='Forma-'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click()
 }
+setupLanguage(clockUI)
+timeline.max=duration*100
+$('.total').textContent=' / '+duration.toFixed(2)
+select('#views button',0);setMode(0);setWire(false);setRig(false);setPlaying(false);clockUI()
 thumbnails();resize();panel();sync();new ResizeObserver(resize).observe(stage)

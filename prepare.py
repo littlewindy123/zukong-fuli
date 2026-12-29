@@ -73,7 +73,7 @@ def example():
         scratch = Path(tmp) / 'work'
         scratch.mkdir()
         (scratch.parent / 'outputs').mkdir()
-        for name in ['app.js','model.py','events.js','index.in','build.py']:
+        for name in ['app.js','labels.js','toe-rig.js','model.py','events.js','index.in','build.py']:
             shutil.copyfile(WORK / name,scratch / name)
         for src in ['three/build','upstream/src','tabler/icons/outline']:
             shutil.copytree(WORK / src,scratch / src)

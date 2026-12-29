@@ -21,8 +21,14 @@ u=(x-cx)/w
 base=base+16*g((z-96)/46)*np.clip((u+.68)/1.46,0,1)**1.6
 top=top+6*g((z-102)/47)*u-6*g((z-158)/55)*np.maximum(-u,0)
 for i,t in enumerate([29,6,-12,-28,-43]):
- top+=1.65*g((x-t)/8)*g((z-177+max(0,-t)*.34)/12)
- top+=1.05*g((x-(t*(.39+.61*(z-84)/100)+5*(1-(z-84)/100)))/3.5)*g((z-135)/50)
+ top+=1.28*g((x-t)/8)*g((z-177+max(0,-t)*.34)/12)
+ top+=.68*g((x-(t*(.39+.61*(z-84)/100)+5*(1-(z-84)/100)))/3.5)*g((z-135)/50)
+# Shape the two contact areas, keeping the unloaded arch between them.
+# The metatarsal heads sweep back towards the outside of the foot.
+sweep=174+.18*x-.0047*x*x
+base=base+1.65*g((z-sweep-15)/9)
+base=base-1.56*g((z-sweep)/16)*(.42+.58*g((x-25)/15)+.48*g((x+31)/15))
+base=base+.97*g((z-62)/13)-.86*g((z-29)/14)
 p=2.25
 h=np.maximum(6,(top-base)/2)
 v=(y-base-h)/h
@@ -45,15 +51,18 @@ def profile(i,X,Z):
  joint=g((q-.42)/.135)
  pad=g((q-.77)/.187)
  neck=g((q-.595)/.122)
- width=w*(.942+.057*joint+.045*pad-.049*neck+.095*g(q/.18))
- depth=r*(.94+.105*joint+.07*pad-.041*neck+.18*g(q/.24))
- level=r+.95+1.03*joint-.32*pad+1.1*g(q/.29)
+ # Separate proximal knuckles from the wider distal pads. A short plantar
+ # crease follows each toe's own axis, never a single line across the foot.
+ crease=g((q-.36-.04*(X-center)/w)/.068)
+ width=w*(.918+.049*joint+.082*pad-.052*neck+.102*g(q/.18))
+ depth=r*(.914+.098*joint+.119*pad-.046*neck+.188*g(q/.24))-.46*crease
+ level=r+1.18+1.13*joint-.52*pad+1.19*g(q/.29)+.36*crease
  tip=np.maximum((Z-e+w*.72)/(w*.72),0)
- return ((abs((X-center)/width)**2.22+tip**2.28)),depth,level
+ return ((abs((X-center)/width)**2.06+tip**2.16)),depth,level
 d=999
 for i,(a,b,e,w,r,j,l) in enumerate(toes):
  off,depth,level=profile(i,x,z)
- dist=((off+abs((y-level)/depth)**2.2+(np.maximum((j-z)/21,0))**2)**(1/2.2)-1)*r
+ dist=((off+abs((y-level)/depth)**2.12+(np.maximum((j-z)/21,0))**2)**(1/2.12)-1)*r
  d=np.minimum(d,dist)
 field=blend(body,d,7.5)
 field=np.maximum(field,-y)
@@ -88,9 +97,9 @@ for i,(a,b,e,w,r,j,l) in enumerate(toes):
   for col in range(nx+1):
    u=2*col/nx-1
    zz=e-3.1-l*(1-v)+l*(.152*(1-v)-.085*v)*u**2
-   xx=a+(b-a)*(zz-j)/(e-j)+u*w*(.635+.06*v)*(.98-.16*(2*v-1)**8)
+   xx=a+(b-a)*(zz-j)/(e-j)+u*w*(.63+.06*v)*(.98-.17*(2*v-1)**6)
    off,depth,level=profile(i,xx,zz)
-   yy=level+depth*max(.001,1-off)**(1/2.2)+.62-1.6*(abs(u)**10+(2*v-1)**12)
+   yy=level+depth*max(.001,1-off)**(1/2.12)+.62-1.6*(abs(u)**10+(2*v-1)**12)
    points.append([xx,yy,zz])
    if row and col:
     k=len(verts)+len(points)-1

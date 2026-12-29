@@ -1,0 +1,166 @@
+import * as T from './three/build/three.module.js'
+import {smooth} from './upstream/src/math/mesh.js'
+
+export const duration = 6
+
+// Joint positions are measured on the resized mesh, not in the original 245 mm space.
+// Each chain has two hinges on the hallux, three elsewhere, plus a tip for drawing.
+function jointGuide(foot, count, links) {
+  const group = new T.Group()
+  group.visible = false
+  foot.add(group)
+  const ball = new T.SphereGeometry(1, 12, 8)
+  const rod = new T.CylinderGeometry(1, 1, 1, 10)
+  function batch(geometry, size, color, order) {
+    const mesh = new T.InstancedMesh(geometry, new T.MeshBasicMaterial({
+      color, transparent: true, depthTest: false, depthWrite: false
+    }), size)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.frustumCulled = false
+    mesh.renderOrder = order
+    group.add(mesh)
+    return mesh
+  }
+  const beams = batch(rod, links, 0x094846, 2)
+  const centers = batch(rod, links, 0x9ce7cd, 3)
+  const rings = batch(ball, count, 0x073f40, 4)
+  const dots = batch(ball, count, 0xf7ffed, 5)
+  const unit = new T.Vector3(0, 1, 0), axis = new T.Vector3(), obj = new T.Object3D()
+  function place(mesh, i, r, h = r) {
+    obj.scale.set(r, h, r)
+    obj.updateMatrix()
+    mesh.setMatrixAt(i, obj.matrix)
+  }
+  function update(chains) {
+    if (!group.visible) return
+    let node = 0, edge = 0
+    for (const {points} of chains) {
+      let prev
+      for (const point of points) {
+        if (prev) {
+          axis.subVectors(point, prev)
+          const length = axis.length()
+          obj.position.lerpVectors(prev, point, .5)
+          obj.quaternion.setFromUnitVectors(unit, axis.normalize())
+          place(beams, edge, 1.18, length)
+          place(centers, edge++, .58, length)
+        }
+        const r = point === points.at(-1) ? 1.54 : 2.18
+        obj.position.copy(point)
+        place(rings, node, r)
+        place(dots, node++, r * .59)
+        prev = point
+      }
+    }
+    for (const mesh of group.children) mesh.instanceMatrix.needsUpdate = true
+  }
+  return {group, update}
+}
+
+// Affine rotation in the sagittal plane. Compose in parent space so bending a
+// proximal joint carries both distal joints without changing segment lengths.
+function rotate(m, parent, pivot, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle)
+  m.c = parent.c * c - parent.s * s
+  m.s = parent.c * s + parent.s * c
+  m.y = parent.y + (parent.c - m.c) * pivot.y - (parent.s - m.s) * pivot.z
+  m.z = parent.z + (parent.s - m.s) * pivot.y + (parent.c - m.c) * pivot.z
+}
+
+const identity = {c: 1, s: 0, y: 0, z: 0}
+const pulse = (t, start, peak, end) => smooth(start, peak, t) * (1 - smooth(peak, end, t))
+
+export function makeToeRig(foot, toes, rest, meta, skinN, pos) {
+  const base = new Float32Array(pos.length)
+  const chains = toes.map((toe, i) => {
+    const stops = i ? [.02, .39, .65, .91] : [.02, .46, .91]
+    return {
+      stops, vertices: [], sections: stops.map(() => []),
+      anchors: stops.map(() => new T.Vector3()), points: stops.map(() => new T.Vector3()),
+      transforms: stops.slice(1).map(() => ({}))
+    }
+  })
+  const count = chains.reduce((n, c) => n + c.stops.length, 0)
+  const guide = jointGuide(foot, count, count - chains.length)
+  // Only the mobile region needs skinning. Nail and skin vertices use the same field.
+  for (let k = 0; k < meta.length / 2; k++) {
+    const i = meta[2 * k]
+    if (i < 0) continue
+    const {vertices, stops, sections} = chains[i]
+    const j = 3 * k, toe = toes[i]
+    const q = (rest[j + 2] / 100 - toe[5]) / (toe[2] - toe[5])
+    if (q < -.06) continue
+    // Ease in later along the flanks, where adjacent toes share the web.
+    const flank = smooth(.60, .92, Math.abs(rest[j] / 100 - toe[0]) / toe[3])
+    const a = smooth(.035 + .10 * flank, .31 + .055 * flank, q)
+    const b = smooth(stops[1] - .19, stops[1] + .18, q)
+    const c = i ? smooth(.54, .75, q) : 0
+    vertices.push({j, w0: 1 - a, w1: a - b, w2: b - c, w3: c})
+    if (k < skinN) stops.forEach((v, h) => {
+      if (Math.abs(q - v) < .052) sections[h].push(j)
+    })
+  }
+
+  let heel
+  function bind(length) {
+    heel = length / 2
+    base.set(pos)
+    // Use the rear edge of the heel's contact patch as the pivot.
+    let rear = 0
+    for (let j = 0; j < 3 * skinN; j += 3) {
+      if (base[j + 1] <= .10) rear = Math.max(rear, -base[j + 2])
+    }
+    if (rear > heel * .55) heel = rear
+    for (const {sections, anchors} of chains) {
+      sections.forEach((slice, k) => {
+        // The midpoint of the bounds is independent of local triangle density.
+        const bounds = new T.Box3(), point = new T.Vector3()
+        for (const j of slice) bounds.expandByPoint(point.fromArray(base, j))
+        bounds.getCenter(anchors[k])
+      })
+    }
+  }
+
+  function pose(seconds) {
+    let pitch = 0
+    chains.forEach(({vertices, anchors, points, transforms}, i) => {
+      const t = seconds - .065 * i
+      const lift = pulse(t, 0, 1.04, 2.21)
+      const flex = pulse(t, 1.70, 2.96, 4.31)
+      const release = pulse(t, 3.88, 4.72, 5.72)
+      const root = -(.42 - i * .024) * lift - .06 * flex - .21 * release
+      const middle = (i ? .51 : .39) * flex + .09 * lift + .12 * release
+      const angles = [root, middle, .28 * flex + .055 * lift]
+      let parent = identity
+      for (let h = 0; h < anchors.length; h++) {
+        const p = anchors[h]
+        points[h].set(p.x, parent.c * p.y - parent.s * p.z + parent.y,
+          parent.s * p.y + parent.c * p.z + parent.z)
+        if (h < transforms.length) {
+          rotate(transforms[h], parent, p, angles[h])
+          parent = transforms[h]
+        }
+      }
+      const [a, b, c = b] = transforms
+      for (const {j, w0, w1, w2, w3} of vertices) {
+        const cos = w0 + w1 * a.c + w2 * b.c + w3 * c.c
+        const sin = w1 * a.s + w2 * b.s + w3 * c.s
+        const y = base[j + 1], z = base[j + 2]
+        pos[j + 1] = cos * y - sin * z + w1 * a.y + w2 * b.y + w3 * c.y
+        pos[j + 2] = sin * y + cos * z + w1 * a.z + w2 * b.z + w3 * c.z
+        // Rock about the heel only as far as necessary to clear the ground.
+        if (pos[j + 1] < 0) pitch = Math.max(pitch, -pos[j + 1] / (pos[j + 2] + heel))
+      }
+    })
+    const angle = Math.atan(pitch)
+    foot.rotation.x = -angle
+    foot.position.set(0, heel * Math.sin(angle), heel * (Math.cos(angle) - 1))
+    guide.update(chains)
+  }
+
+  return {
+    bind,
+    pose,
+    show(on) { guide.group.visible = on; guide.update(chains) }
+  }
+}

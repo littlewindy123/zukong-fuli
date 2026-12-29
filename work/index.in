@@ -2,77 +2,172 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Forma · 足型工作室</title>
 <style>
-*{box-sizing:border-box} :root{--ink:#202431;--soft:#747986;--line:#e5e7ec;--blue:#405cdb;--bg:#f1f3f7}
+*{box-sizing:border-box} :root{--ink:#162b30;--soft:#586b70;--line:#dfe7e7;--accent:#096e65}
 body{margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);height:100dvh;display:grid;grid-template-rows:68px 1fr;overflow:hidden}
 button,input{font:inherit;color:inherit}button{display:inline-flex;gap:7px;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;border-radius:9px;padding:0 12px;height:36px;transition:background .16s,color .16s,box-shadow .16s;white-space:nowrap}
 button:hover{background:#eff1f6}button:disabled{opacity:.32;cursor:default}button:disabled:hover{background:none}
 svg{width:19px;height:19px;stroke-width:1.75;flex-shrink:0}
-button:focus-visible,input:focus-visible{outline:2px solid #7891ff;outline-offset:3px}
+button:focus-visible,input:focus-visible{outline:2px solid #148078;outline-offset:3px}
 header,.row,.group,.head,.brand{display:flex;align-items:center}
 header{padding:0 26px;justify-content:space-between;border-bottom:1px solid var(--line);background:white;position:relative;z-index:2}
-.brand{font-weight:700;font-size:24px;letter-spacing:-.9px;gap:9px}.brand svg{color:var(--blue);width:34px;height:34px;stroke-width:2.3}
+.brand{font-weight:700;font-size:24px;letter-spacing:-.9px;gap:9px}.brand svg{color:var(--accent);width:34px;height:34px;stroke-width:2.3}
 .brand span{border-left:1px solid #d8dbe4;padding-left:19px;margin-left:10px;color:#505561;letter-spacing:1px;font-size:15px;font-weight:500}
-.group{gap:4px}.icon{width:36px;padding:0}.divider{width:1px;height:18px;background:var(--line);margin:0 10px}#save{background:var(--blue);color:white;margin-left:14px;padding:0 18px;height:38px;font-weight:500}#save:hover{background:#2e47bf}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,400px);min-height:0}
-#stage{position:relative;background:radial-gradient(ellipse at 48% 42%,#fcfbf9,#eff0f2 67%,#e4e7ec);isolation:isolate;overflow:hidden}
+.group{gap:4px}button.icon{width:36px;padding:0}.divider{width:1px;height:18px;background:var(--line);margin:0 10px}#save{background:var(--accent);color:white;margin-left:14px;padding:0 18px;height:38px;font-weight:500}#save:hover{background:#09534f}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,400px);grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#stage{position:relative;background:radial-gradient(ellipse at 48% 42%,#fffdf9,#edf1f0 67%,#e1e8e8);isolation:isolate;overflow:hidden}
+.webgl-error{margin:15% 10%}
 #viewport{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:grab;outline:0}
 #viewport:active{cursor:grabbing}
 .float{background:#ffffffed;box-shadow:0 3px 14px #242f4910,0 1px 3px #242f490a;border:1px solid #d9dce46b;border-radius:13px;padding:5px}
 #sides{position:absolute;top:24px;left:25px;font-size:13px}#sides button{height:30px;padding:0 16px}
-.float button.active,.tabs button.active{color:var(--blue);background:#e9edff;font-weight:600}
+.float button.active,.tabs button.active{color:var(--accent);background:#dcf3ec;font-weight:600}
+#detail{position:absolute;left:174px;top:24px;height:42px;font-size:13px;padding:0 14px}
+#detail:hover{background:#f3faf8}#detail.active{background:var(--accent);color:white}
 #axes{position:absolute;right:22px;top:19px;width:88px;height:88px;pointer-events:none}
 #tools{position:absolute;top:48%;left:24px;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;color:#515969}
 #tools i{border-bottom:1px solid var(--line);margin:3px 6px}
 #views{position:absolute;bottom:57px;left:50%;transform:translateX(-50%);gap:3px;display:flex;color:#505969;font-size:13px}
-#views button{transition:none;height:34px;padding:0 17px}#views .active{background:#303647;color:white}
-#tips{display:flex;gap:18px;color:#727987;font-size:12px;position:absolute;bottom:21px;justify-content:center;align-items:center;width:100%;pointer-events:none}
+#views button{transition:none;height:34px;padding:0 17px}#views .active{background:#1e393b;color:white}
+#tips{display:flex;gap:18px;color:#586567;font-size:12px;position:absolute;bottom:21px;justify-content:center;align-items:center;width:100%;pointer-events:none}
 #tips span{display:flex;align-items:center;gap:5px}#tips svg{width:15px;height:15px}
-aside{border-left:1px solid var(--line);background:white;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:26px 26px 20px}
+aside{grid-area:1/2/3/3;border-left:1px solid var(--line);background:white;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:26px 26px 20px}
 .row,.head{justify-content:space-between}.head{margin-bottom:22px}h1{font-size:20px;margin:0;letter-spacing:.6px;font-weight:650}
 .head button{color:var(--soft);font-size:12px;padding:0 7px;height:30px}.head svg{width:16px}
 h2{font-size:14px;margin:0 0 15px;font-weight:600}
-.tabs{display:flex;background:#f1f3f7;padding:4px;border-radius:10px;margin-bottom:25px}
+.tabs{display:flex;background:#eff3f3;padding:4px;border-radius:10px;margin-bottom:25px}
 .tabs button{flex:1;height:33px;font-size:13px;color:#686e7c}
 .tabs button.active{background:#fff;box-shadow:0 1px 5px #1b24301a;color:var(--ink);border-radius:7px}
 #presets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:25px}
 .preset{padding:0;flex-direction:column;height:auto;gap:7px;color:#5f6675;font-size:12px;position:relative}
 .preset:hover{background:none}.preset b{display:grid;place-items:center;background:#f3f4f7;border-radius:10px;width:100%;height:82px;border:1.5px solid transparent;overflow:hidden}
-.preset:hover b{background:#eceff6}.preset.active b{background:#eef1ff;border-color:var(--blue)}.preset.active{color:var(--blue);font-weight:600}
-.preset svg,.swatch svg{display:none}.preset.active svg{display:block;position:absolute;top:6px;right:6px;background:var(--blue);color:white;width:15px;height:15px;border-radius:50%;padding:2px;stroke-width:3}
+.preset:hover b{background:#eceff6}.preset.active b{background:#eff9f6;border-color:var(--accent)}.preset.active{color:var(--accent);font-weight:600}
+.preset svg,.swatch svg{display:none}.preset.active svg{display:block;position:absolute;top:6px;right:6px;background:var(--accent);color:white;width:15px;height:15px;border-radius:50%;padding:2px;stroke-width:3}
 .preset img{height:100%;width:100%;object-fit:contain;min-height:0}
 .rule{height:1px;background:var(--line);margin:22px 0}
 .param{margin:0 0 16px}.param label{font-size:13px;font-weight:500;color:#434854}
 output{font:500 13px/26px 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;min-width:64px;text-align:center;background:#f4f5f8;padding:0 8px;border-radius:6px}
 output small{color:#757b87;font-size:11px;margin-left:3px}
 input[type=range]{appearance:none;display:block;width:100%;margin:5px 0 0;height:20px;background:transparent;cursor:pointer;touch-action:pan-y}
-input::-webkit-slider-runnable-track{height:4px;border-radius:10px;background:linear-gradient(90deg,var(--blue) var(--v),#e6e8ef var(--v))}
-input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;margin-top:-5.5px;background:white;border:2.5px solid var(--blue);border-radius:50%;box-shadow:0 1px 4px #1529662b}
-input::-moz-range-track{background:#e6e8ef;height:4px}input::-moz-range-progress{background:var(--blue);height:4px}input::-moz-range-thumb{border:2px solid var(--blue);border-radius:50%;background:white}
+input::-webkit-slider-runnable-track{height:4px;border-radius:10px;background:linear-gradient(90deg,var(--accent) var(--v),#e0e9e9 var(--v))}
+input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;margin-top:-5.5px;background:white;border:2.5px solid var(--accent);border-radius:50%;box-shadow:0 1px 4px #1529662b}
+input::-moz-range-track{background:#e0e9e9;height:4px}input::-moz-range-progress{background:var(--accent);height:4px}input::-moz-range-thumb{border:2px solid var(--accent);border-radius:50%;background:white}
 .colors{display:flex;gap:13px;padding:2px 3px 4px;flex-wrap:wrap}.swatch{background:var(--c);height:31px;width:31px;border-radius:50%;box-shadow:inset 0 0 0 1px #0001;padding:0}
-.swatch.active{outline:2px solid var(--blue);outline-offset:3px}.swatch:hover{background:var(--c);transform:scale(1.07)}
-#toast{position:absolute;top:25px;left:50%;transform:translateX(-50%);font-size:13px;border-radius:10px;padding:9px 14px;background:#252a37;color:white;opacity:0;pointer-events:none;transition:.2s}
-#toast.show{opacity:1}.note{margin-top:17px;font-size:12px;color:var(--soft)}
+.swatch.active{outline:2px solid var(--accent);outline-offset:3px}.swatch:hover{background:var(--c);transform:scale(1.07)}
 @media(max-height:835px) and (min-width:761px){aside{padding:20px 23px}.head,.tabs,#presets{margin-bottom:17px}.param{margin-bottom:11px}.rule{margin:16px 0}.preset b{height:70px}h2{margin-bottom:11px}}
-@media(max-width:1010px){#views button{padding:0 11px}#tools{left:12px}#axes{right:8px;width:70px;height:70px}#sides{left:14px;top:17px}}
-@media(max-width:760px){body{grid-template-rows:55px minmax(0,1fr)}header{padding:0 13px}.brand{font-size:21px;gap:5px}.brand svg{width:28px}.brand span,#save span,#reset span,#tips{display:none}#save{padding:0 10px;margin-left:4px;height:34px}.divider{margin:0 3px}main{grid-template-columns:1fr;grid-template-rows:47% 53%}aside{border:0;border-top:1px solid var(--line);padding:15px 18px 30px}h1{font-size:17px}.head{margin-bottom:10px}.tabs{margin-bottom:15px}.param{margin-bottom:10px}#presets{margin-bottom:16px}.preset b{height:68px}#views{bottom:10px;padding:3px}#views button{height:28px;font-size:12px;padding:0 10px}#tools{padding:3px;gap:2px;left:8px;top:52%}#tools button{height:30px;width:30px}#tools svg{width:17px}#sides{left:9px;top:9px;padding:3px}#sides button{height:26px;font-size:12px;padding:0 10px}#axes{width:54px;height:54px;top:7px}#toast{top:55px}h2{margin-bottom:10px}}
+@media(max-width:1010px){#views button{padding:0 11px}#detail{top:17px;left:163px}#tools{left:12px}#axes{right:8px;width:70px;height:70px}#sides{left:14px;top:17px}}
+@media(max-width:760px){body{grid-template-rows:55px minmax(0,1fr)}header{padding:0 13px}.brand{font-size:21px;gap:5px}.brand svg{width:28px}.brand span,#save span,#reset span,#tips{display:none}#save{padding:0 10px;margin-left:4px;height:34px}.divider{margin:0 3px}main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,48fr) auto minmax(0,52fr)}aside{grid-area:3/1/4/2;border:0;border-top:1px solid var(--line);padding:15px 18px 30px}h1{font-size:17px}.head{margin-bottom:10px}.tabs{margin-bottom:15px}.param{margin-bottom:10px}#presets{margin-bottom:16px}.preset b{height:68px}#views{bottom:10px;padding:3px}#views button{height:28px;font-size:12px;padding:0 10px}#tools{padding:3px;gap:2px;left:8px;top:52%}#tools button{height:30px;width:30px}#tools svg{width:17px}#sides{left:9px;top:9px;padding:3px}#detail{left:118px;top:9px;height:34px;font-size:12px;padding:0 10px}#sides button{height:26px;font-size:12px;padding:0 10px}#axes{width:54px;height:54px;top:7px}h2{margin-bottom:10px}}
+#transport{display:flex;align-items:center;gap:18px;min-width:0;padding:14px 28px;background:white;border-top:1px solid var(--line)}
+#play{height:42px;width:42px;padding:0;border-radius:50%;color:white;background:var(--accent);flex-shrink:0}
+#play:hover{background:#0b534f}#play svg{fill:currentColor;width:18px;height:18px}
+#play:not(.active) svg:last-child,#play.active svg:first-child{display:none}
+#clip{display:grid;line-height:1.6;flex-shrink:0;font-size:13px}
+#clip b{font-weight:600}#clip small{font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums}
+#clip #elapsed{color:var(--ink)}
+#track{flex:1;min-width:0;position:relative;margin:0 8px}
+#timeline{height:34px;margin:0}
+#rig{font-size:13px;line-height:1;flex-shrink:0;border:1px solid #ced9d8;padding:0 14px;height:38px}
+#rig.active{background:#e2f4ee;border-color:var(--accent);color:var(--accent)}
+#rig b{font-weight:500}#rig svg{width:18px}
+@media (max-width:1010px){
+ #transport{padding:10px 16px;gap:12px}
+ #track{margin:0}
+ #rig{padding:0 10px;gap:4px}
+ #rig span:last-child,.total{display:none}
+}
+@media (max-height:680px) and (min-width:761px){
+ #tips{display:none}#views{bottom:12px}
+ #transport{padding-top:9px;padding-bottom:9px}
+}
+@media (max-width:760px){
+ #transport{padding:9px 14px;gap:12px}
+ #play{height:36px;width:36px}
+ #clip{font-size:12px}#rig{font-size:12px;height:34px}#rig svg{width:16px}
+}
+@media (max-width:760px) and (max-height:675px) and (orientation:portrait){
+ main{grid-template-rows:minmax(0,52fr) auto minmax(0,48fr)}
+ #sides,#detail{top:6px}
+ #tools{top:48%;gap:0}#tools button{height:27px}
+ #tools i{margin:1px 4px}
+}
+@media (max-height:490px) and (min-width:460px){
+ body{grid-template-rows:44px minmax(0,1fr)}
+ header{padding:0 10px}.brand span,#tips,#axes,#save span,#reset span{display:none}
+ main{grid-template-columns:minmax(0,1fr) clamp(174px,32vw,280px);grid-template-rows:minmax(0,1fr) auto}
+ aside{grid-area:1/2/3/3;border-left:1px solid var(--line);padding:10px 12px}
+ #clip small,#rig span:last-child{display:none}
+ #transport{padding:6px 10px;gap:10px}
+ #play,#rig{height:34px;width:34px}
+ #rig{font-size:0;gap:0}
+ #tools{padding:2px;gap:0;top:53%;left:6px}#tools i{display:none}
+ #tools button{height:27px;width:27px}#detail{height:28px;top:5px;left:103px;font-size:11px;padding:0 8px}#sides{top:5px;left:6px;padding:2px}#sides button{font-size:11px;height:22px;padding:0 9px}
+ #views{bottom:5px;padding:2px;gap:0}#views button{padding:0 8px;height:24px}
+ .tabs{padding:2px}.tabs button{padding:0 4px}.head{margin-bottom:7px}.head button{font-size:11px}
+ h1{font-size:15px}#presets{gap:5px}.preset{font-size:11px}.preset b{height:52px}
+}
+@media (max-height:490px) and (min-width:460px) and (max-width:520px){
+ #views button{padding:0 6px;font-size:11px}
+ aside{padding:9px}h1{font-size:14px}.head button{padding:0 3px}.head{gap:3px}
+}
+@media (max-width:359px){#views button{padding:0 8px}#transport{padding:8px 10px;gap:9px}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+#lang{padding:0 4px;min-width:36px;color:var(--accent);font-size:13px;font-weight:600}
+html[lang=en] #sides button{padding-inline:13px}
+@media(max-width:760px){
+ html[lang=en] #sides button{width:44px;padding:0}
+ html[lang=en] #views button{padding-inline:7px}
+}
+@media(max-width:379px){
+ header{padding-inline:8px}header .group{gap:2px}header .divider{display:none}
+ header button.icon,#reset,#save{width:34px;padding-inline:0}#save{margin-left:2px}
+}
+@media(max-height:490px) and (min-width:460px){
+ #tools svg{width:17px;height:17px}
+ html[lang=en] #sides button{width:40px}
+ html[lang=en] .tabs button{font-size:12px;padding-inline:2px}
+ html[lang=en] #views button{padding-inline:5px}
+ html[lang=en] .param label{font-size:12px;line-height:1.2}
+ html[lang=en] .preset{font-size:10px}
+}
+@media(max-width:359px),(max-height:490px) and (max-width:520px){
+ #detail span{display:none}
+}
+
+#lighting{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#lighting button{height:38px;padding:0 5px;border:1px solid var(--line);font-size:12px}
+#lighting button.active{color:var(--accent);border-color:var(--accent);background:#eff9f6;font-weight:600}
+#lighting button:before{content:"";width:12px;height:12px;background:linear-gradient(135deg,#fff9ed,#ddd6c8);border-radius:50%;box-shadow:inset 0 0 0 1px #0d35511a}
+#lighting button:nth-child(2):before{background:linear-gradient(135deg,#678eac,#091426)}
+#lighting button:nth-child(3):before{background:linear-gradient(135deg,#e2e8ed,#9aabba)}
+#stage.night #tips{color:#c4d3de}
+#stage.detail #tips{visibility:hidden}
+#finish:disabled{opacity:.35;cursor:default}
+.swatch:disabled:hover{background:var(--c);transform:none}
+@media (max-height:490px) and (min-width:460px){#lighting button:before{display:none}#lighting button{font-size:11px;letter-spacing:-.1px}}
 </style></head>
 <body>
-<header><div class="brand">@stack-2@ Forma <span>足型工作室</span></div>
-<div class="group"><button class="icon" id="undo" title="撤销 (Ctrl+Z)">@arrow-back-up@</button><button class="icon" id="redo" title="重做 (Ctrl+Y)">@arrow-forward-up@</button><i class="divider"></i><button id="reset" title="重置全部">@restore@ <span>重置</span></button><button id="save" title="导出 PNG 图片">@download@ <span>导出图片</span></button></div></header>
-<main><section id="stage"><canvas id="viewport" aria-label="可旋转的三维足部模型"></canvas>
-<div class="float group" id="sides"><button>左足</button><button class="active">右足</button></div>
+<header><div class="brand">@stack-2@ Forma <span data-text="studio">足型工作室</span></div>
+<div class="group"><button id="lang" lang="en" title="Switch to English" aria-label="Switch to English">EN</button><button class="icon" id="undo" data-label="undo" data-key="Ctrl+Z" title="撤销 (Ctrl+Z)">@arrow-back-up@</button><button class="icon" id="redo" data-label="redo" data-key="Ctrl+Y" title="重做 (Ctrl+Y)">@arrow-forward-up@</button><i class="divider"></i><button id="reset" data-label="resetAll" title="重置全部" aria-label="重置全部">@restore@ <span data-text="reset">重置</span></button><button id="save" data-label="exportPNG" title="导出 PNG 图片" aria-label="导出 PNG 图片">@download@ <span data-text="save">导出图片</span></button></div></header>
+<main><section id="stage"><canvas id="viewport" data-label="viewport" aria-label="可旋转的三维足部模型"></canvas>
+<div class="float group" id="sides"><button data-text="left">左足</button><button class="active" data-text="right">右足</button></div>
+<button id="detail" data-label="detail" data-key="G" class="float" title="聚焦足趾 (G)" aria-label="聚焦足趾" aria-pressed="false">@zoom-in-area@ <span data-text="detail">聚焦足趾</span></button>
 <canvas id="axes" width="240" height="240"></canvas>
 <div class="float" id="tools">
-<button class="icon active" id="orbit" title="旋转视角">@rotate-360@</button>
-<button class="icon" id="pan" title="平移视图">@hand-stop@</button>
-<button class="icon" id="fit" title="视图居中 (F)">@focus-2@</button><i></i>
-<button class="icon" id="wire" title="网格叠加">@cube-3d-sphere@</button>
-<button class="icon" id="spin" title="自动旋转">@view-360@</button>
+<button class="icon active" id="orbit" data-label="orbit" title="旋转视角">@rotate-360@</button>
+<button class="icon" id="pan" data-label="pan" title="平移视图">@hand-stop@</button>
+<button class="icon" id="fit" data-label="fit" data-key="F" title="视图居中 (F)">@focus-2@</button><i></i>
+<button class="icon" id="wire" data-label="wire" title="网格叠加">@cube-3d-sphere@</button>
+<button class="icon" id="spin" data-label="spin" title="自动旋转">@view-360@</button>
 </div>
-<div class="float" id="views"><button class="active">@box@ 自由</button><button>俯视</button><button>内侧</button><button>外侧</button><button>足底</button></div>
-<div id="tips"><span>@mouse@ 拖动旋转</span><span>@zoom-in@ 滚轮缩放</span><span>@arrows-move@ 右键平移</span></div><div id="toast" role="status"></div>
+<div class="float" id="views"><button class="active">@box@ <span data-text="free">自由</span></button><button data-text="top">俯视</button><button data-text="inner">内侧</button><button data-text="outer">外侧</button><button data-text="sole">足底</button></div>
+<div id="tips"><span>@mouse@ <span data-text="drag">拖动旋转</span></span><span>@zoom-in@ <span data-text="zoom">滚轮缩放</span></span><span>@arrows-move@ <span data-text="move">右键平移</span></span></div>
 </section>
-<aside><div class="head"><h1>足型调整</h1><button id="clear">@refresh@ 重置本页</button></div>
-<div class="tabs"><button class="active">整体</button><button>足趾</button><button>外观</button></div>
+<section id="transport" data-label="transport" aria-label="动作预览">
+<button id="play" data-label="play" aria-label="播放动作" aria-pressed="false">@player-play@@player-pause@</button>
+<div id="clip"><b data-text="clip">五趾屈伸</b><small><span id="elapsed">0.00</span><span class="total"> / 6.00</span> s</small></div>
+<div id="track"><input id="timeline" data-label="timeline" type="range" aria-label="动作时间" min="0" max="600" value="0" step="1"></div>
+<button id="rig" data-label="rigHelp" aria-label="关节示意" title="显示五趾的运动链" aria-pressed="false">@vector-bezier-2@ <b><span data-text="rig">关节</span><span data-text="rigSuffix">示意</span></b></button>
+</section>
+<aside><div class="head"><h1 data-text="shape">足型调整</h1><button id="clear">@refresh@ <span data-text="clear">重置本页</span></button></div>
+<div class="tabs"><button class="active" data-text="body">整体</button><button data-text="toes">足趾</button><button data-text="look">外观</button></div>
 <div id="panel"></div></aside></main>
 <script>/*APP*/</script></body></html>
