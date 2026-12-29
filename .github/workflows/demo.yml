@@ -1,0 +1,41 @@
+name: Public demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /demo/
+            /promo/bailu-v6.mp4
+      - name: Install browser and geometry test dependencies
+        run: >-
+          npm install --prefix "$RUNNER_TEMP/forma"
+          --no-save --no-package-lock --ignore-scripts --no-audit --no-fund
+          playwright-core@1.66.1 three@0.181.2 three-mesh-bvh@0.9.5
+      - name: Check the offline studio and two-view replay
+        env:
+          NODE_PATH: ${{ runner.temp }}/forma/node_modules
+        run: |
+          node demo/smoke.cjs
+          node demo/replay-check.cjs
+      - name: Check the rendered forefoot mesh
+        env:
+          NODE_PATH: ${{ runner.temp }}/forma/node_modules
+        run: node demo/mesh-check.cjs demo/forma.html --stress --mixed
