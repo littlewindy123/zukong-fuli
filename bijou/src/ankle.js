@@ -120,14 +120,36 @@ function aimKnee(f,dx,dz,length){
 export function kneeClearance(feet){
  const shapes=feet.map(()=>sections.map(()=>({p:V(),r:0})))
  const transforms=feet.map(M)
+ const fitVersion=[-1,-1]
+ // Sculpted calves do not always follow the nominal slider scale.
+ // Cover each band of the actual rest mesh with its nearest shin sphere.
+ // These points move rigidly with bone 20 above the ankle blend.
+ function measure(i){
+   const {shape,version,g}=feet[i].last,band=shapes[i]
+   if(fitVersion[i]===version)return
+   fitVersion[i]=version
+   for(let k=0;k<sections.length;k++){
+     const [,y,,r]=sections[k]
+     band[k].r=r*(1+.01*mix(shape.ankle,shape.calf,smooth(124,247,y)))
+   }
+   const p=g.attributes.position.array
+   for(let j=0;j<p.length;j+=3){
+      if(p[j+1]<160)continue
+      let k=0
+      while(k+1<sections.length&&p[j+1]*2>sections[k][1]+sections[k+1][1])k++
+      const [x,y,z]=sections[k]
+      const radius=Math.hypot(p[j]-x,p[j+1]-y,p[j+2]-z)
+      band[k].r=max(band[k].r,radius)
+   }
+ }
  return function resolve(poses,stage=0){
    for(let i=0;i<2;i++){
-     const f=feet[i],shape=f.last.shape
+     const f=feet[i]
+     measure(i)
      const m=transforms[i].multiplyMatrices(f.root.matrixWorld,f.matrices[20])
      for(let k=0;k<sections.length;k++){
-       const [x,y,z,r]=sections[k],q=shapes[i][k]
+       const [x,y,z]=sections[k],q=shapes[i][k]
        q.p.set(x,y,z).applyMatrix4(m)
-       q.r=r*(1+.01*mix(shape.ankle,shape.calf,smooth(124,247,y)))
      }
    }
    const [a,b]=shapes

@@ -14,7 +14,8 @@ import {liveKeys} from './keys.js'
 import {lookBook} from './collection.js'
 
 const $=selector=>document.querySelector(selector)
-const testMode=new URLSearchParams(location.search).has('qa')
+const params=new URLSearchParams(location.search)
+const testMode=params.has('qa')
 function failure(error){
   const card=$('#load')
   card.hidden=false;card.classList.remove('leave')
@@ -114,25 +115,45 @@ async function main(){
   const cinema=showcase(env,feet,ctrl,cam,ui,lab,tape,wake)
   const catalog=lookBook(env,ctrl,cam,ui,lab,tape,cinema,wake)
   const keys=liveKeys(ui,ctrl,tape,cinema,lab,catalog,wake)
-  const cut=/^#shape-([0-9]|1[012])$/.exec(location.hash)
+  const cut=/^#shape-([0-9]|1[0-3])$/.exec(location.hash)
   const silkTake=location.hash==='#glide-silk'
   const preset=cut?'seated':silkTake?'glide':location.hash.slice(1)||'lotus'
-  const ticks=new URLSearchParams(location.search).get('tick')
+  const ticks=params.get('tick')
   const review=preset==='fold'&&ticks!==null&&/^\d{1,4}$/.test(ticks)&&+ticks<=2315
   const portrait=['lotus','fold','rock','point'].includes(preset)
-  if(preset==='window'||preset==='window-bloom'||preset==='window-unwind'){
+  const action=preset.startsWith('window-')?preset.slice(7):''
+  const windowAction=action!=='custom'&&Array.from(document.querySelectorAll('[data-motion]')).some(b=>b.dataset.motion===action)
+  if(preset==='window'||windowAction){
     ui.windowPortrait()
-    if(preset==='window-unwind'){
-       ui.mode('unwind');ui.setTab('motion')
-       ctrl.setMode('unwind',0,true);ctrl.playing=!reduced
+    const shape=params.get('shape'),sock=params.get('sock')
+    if(/^(?:[0-9]|1[0-3])$/.test(shape)){
+      ui.sculpt.pick(+shape,[0,1])
+      // Shape edits are batched. Draw the requested last on the first frame.
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+    }
+    if(/^(?:[0-9]|10)$/.test(sock))ui.bare(+sock)
+    const jewel=params.get('jewel')
+    if(/^[0-7]$/.test(jewel))ui.jewel(+jewel)
+    if(windowAction){
+       if(action==='bloom')ui.selectRoom(3)
+       ui.mode(action)
+       if(action==='unwind')ui.setTab('motion')
+       ctrl.setMode(action,0,true);ctrl.playing=!reduced
        ui.motionButtons()
     }
-    if(preset==='window-bloom'){
-       // Use the animated last from the joint study and keep #bloom's
-       // historical subject intact. The same motion is available in the tray.
-       ui.selectRoom(3);ui.mode('bloom')
-       ctrl.setMode('bloom',0,true);ctrl.playing=!reduced
-       ui.motionButtons()
+    // Optional close view for the suspended forefoot. Leave the regular
+    // motion link and its wider two-foot framing unchanged.
+    if(shape==='13'&&action==='unwind'&&params.get('view')==='toes'){
+      ui.selectRoom(3);ui.setTab(null)
+      const span=Math.max(136,Math.min(194,108*innerWidth/Math.max(innerHeight,1)))
+      cam.restore({selection:17,zoom:1,az:0,el:0,position:[0,0,0],
+          custom:{yaw:-14,elev:-3.8,dist:650,span,x:-42.8,height:213,depth:65}})
+    }
+    if(params.get('panel')==='look')ui.setTab('look')
+    // Use the same 600 Hz clock as #fold for reproducible paused poses.
+    if(/^\d{1,4}$/.test(ticks)&&+ticks<ctrl.duration*600){
+      ctrl.time=+ticks/600;ctrl.playing=false
+      ui.motionButtons();ui.progress()
     }
   }else if(portrait||['stride','sole','seated','bloom','glide'].includes(preset)){
     ui.selectRoom(portrait||cut||preset==='bloom'?3:1);ui.jewel(0);ui.setTab(null)

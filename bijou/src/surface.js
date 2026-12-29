@@ -1,7 +1,7 @@
 import {mist} from './mist.js'
 import * as T from 'three'
 import {reflectionUniforms,varnish} from './mirror.js'
-import {knit} from './silk.js'
+import {knit,netCount} from './silk.js'
 import {uni,std,C,V} from './math.js'
 const tone=`
 float hash21(vec2 p){
@@ -100,11 +100,21 @@ vec4 soleLines(vec3 p,float load,float tension,float cloud){
     float draw=gaussian(z-43.,30.)*(.73*furrow(x-14.3+.29*(z-48.)+.0033*(z-23.)*(z-23.),.75,px)+
        .66*furrow(x+7.2+.106*(z-59.)-.74*sin(z*.083),.6,px)+
        .51*furrow(x+22.3-.28*(z-53.)+1.28*cos(z*.14),.48,px));
+    if(bailu>.5){
+       // Three short oblique furrows converge on the compressed pads.
+       // Their depth follows each ray, never an identical arch-wide print.
+       float a=x-12.2-.139*(z-59.)-.0019*(z-39.)*(z-39.);
+       float b=x+3.1+.08*(z-59.)-.42*sin(z*.083);
+       float c=x+17.3-.28*(z-53.)+1.28*cos(z*.14);
+       draw=(.49+.42*jointCurl[1].x)*gaussian(z-63.,18.6)*furrow(a,.75,px)+
+            (.47+.35*jointCurl[2].x)*gaussian(z-61.,16.3)*furrow(b,.60,px)+
+            (.26+.29*jointCurl[3].x)*gaussian(z-56.,13.1)*furrow(c,.49,px);
+    }
     float rim=underToe(q,vec2(28.1,84.),9.8,-.18,px)+underToe(q,vec2(4.1,83.4),7.6,-.01,px)
        +underToe(q,vec2(-11.,79.6),6.2,.21,px)+underToe(q,vec2(-24.6,73.1),5.61,.19,px)
        +underToe(q,vec2(-35.6,64.),5.28,.46,px);
     pads.x=(1.-smoothstep(1.4,3.8,px))*(pads.x+(.41+.89*tension)*rim+
-           mix(1.28,.245,study)*tension*tension*draw+
+           mix(1.28,.245+.915*bailu,study)*tension*tension*draw+
            (.32+(.78-.32*study)*tension+.08*load)*fan+(.55+.71*tension)*arch);
     float ridgeFlow=z+.008*x*x-.14*x+1.1*sin(.086*x+.16*z)+.21*cloud;
     pads.w+=.71*sin(11.28*ridgeFlow)*gaussian(z-54.,25.)*gaussian(x,36.)
@@ -145,6 +155,16 @@ float shadeSoft(sampler2D sm, vec2 mapSize, float intensity, float bias, float r
  }
  // A broad source still illuminates skin behind a distant occluder.
  float scattered=smoothstep(.004,.029,penumbra);
+ #ifdef BIJOU_SKIN_PADS
+ // Thin distal tissue scatters locally at a grazing terminator. Keep
+ // cast shadows across gaps and where the adjacent toes touch.
+ if(digitMask>0.){
+   float raisedPulp=digitMask*(1.-smoothstep(4.,14.,refP.y))*smoothstep(.3,13.,worldP.y);
+   float localScatter=raisedPulp*(.48+.52*digitDepth)*(1.-smoothstep(.04,.39,padShade));
+   float nearbyBlocker=1.-smoothstep(.013,.034,penumbra);
+   light*=1.-.94*localScatter*nearbyBlocker;
+ }
+ #endif
  return 1.-intensity*(1.-.16*scattered)*light/32.;
 }
 `
@@ -154,16 +174,22 @@ function soften(s){
 }
 const decl=`
 uniform sampler2D microMap;
-uniform float room,webRelease,plantarFlex,study;
+#define BIJOU_SKIN_PADS
+uniform float room,webRelease,plantarFlex,study,bailu;
 uniform vec2 jointCurl[5];
 uniform vec3 baseTone;
+// Computed once per fragment. The direct pass accumulates
+// short-range scatter after the scene's shadow map has attenuated the key.
+float digitMask=0.,digitDepth=0.;
+vec3 transmittedDigit=vec3(0.);
 uniform float veinAmount, skinGrain,flush,detailMode,coat,textile,density;
 uniform vec4 marbles[4];
 uniform float ballCount;
 uniform vec4 pressP;
 uniform float pressRadius;
-centroid varying vec4 oField, tissueField;centroid varying vec3 refP,worldP;
-varying float joinID;
+centroid varying vec4 oField, tissueField;centroid varying vec3 refP,worldP,silkP;
+varying float joinID,plantarSide,padShade;
+varying vec3 neighbourPad;
 `
 const skinColor=`
  vec3 p=refP;
@@ -179,6 +205,11 @@ const skinColor=`
  float warmth=clamp(.137*f+.107*toes+.169*heel+.144*thin+.134*bed+.16*(tissueField.b-.27)+.105*curve+.059*crease+.107*tip,0.,1.04)*flush;
  warmth*=1.-study*(.15+.157*toes);
  float joint=gaussian(p.y-76.,17.)*gaussian(p.z+62.,22.);
+ if(bailu>.5){
+    float med=smoothstep(-9.,25.,p.x);
+    float cap=gaussian(p.y-mix(71.,80.,med),13.)*gaussian(p.z+mix(67.,59.,med),15.);
+    joint=cap*mix(.34,.74,smoothstep(9.,23.,abs(p.x-8.)));
+ }
  float vein=clamp(tissueField.x,0.,1.);
  vec3 geoNormal=normalize(cross(dFdx(refP),dFdy(refP)));
  vec3 weights=pow(abs(geoNormal),vec3(5.));
@@ -188,26 +219,39 @@ const skinColor=`
  vec3 tt=texture2D(microMap,scaled.xz+.06).rgb;
  vec3 tu=texture2D(microMap,scaled.xy+.872).rgb;
  vec3 rgb=ts*weights.x+tt*weights.y+tu*weights.z;
- float wrinkle=fineLines(p)*(1.-.19*study);
+ float wrinkle=fineLines(p)*(1.-.19*study+.19*bailu);
  // The inside of the arch sits higher even in the unloaded scan. Measure
  // depth from its curved underside, not from the rug. Anatomy is shared
  // by all morphs; using this chart keeps the transition attached to skin.
  float archBed=(2.55+28.2*smoothstep(-16.,41.,p.x))*gaussian(p.z+13.,39.5);
  float plantarDepth=p.y-archBed;
+ // Keep the change in the shared skin branch scoped to the Bailu instep.
+ float satinZone=bailu*smoothstep(7.,24.,plantarDepth)*(1.-smoothstep(77.,110.,p.z))*
+     (1.-smoothstep(100.,146.,p.y))*smoothstep(-104.,-67.,p.z);
  float pad=1.-smoothstep(3.7,13.5,plantarDepth);
  float soleVeil=pad*(.44+.56*smoothstep(11.,79.,p.z));
  float tex=(rgb.r-.5)*skinGrain;
  float cloud=noise2(p.xz*.104+p.y*.036)-.5;
- float contact=1.-smoothstep(.12,8.4,worldP.y);
+ float contact=1.-smoothstep(.12,8.4-4.2*bailu,worldP.y);
  float veil=1.-smoothstep(6.,24.,plantarDepth);
  vec4 padDetail=soleLines(p,contact,plantarFlex,cloud)*veil;
- wrinkle+=padDetail.x;
+ float pulp=bailu*veil*(.16+.84*plantarSide);
+ // A resting pad carries shallow creases. The transverse fold becomes
+ // more distinct only while the toes are gripping.
+ wrinkle=wrinkle*(1.-.44*pulp)+padDetail.x*(1.-pulp*(.71-.38*plantarFlex));
+ // Keep the unloaded plantar surface continuous. Short folds return
+ // when the toe flexes. The plantar gate leaves dorsal detail intact.
+ if(bailu>.5){
+    float soleFold=smoothstep(62.,81.,p.z-.26*p.x+.004*p.x*p.x)*(1.-smoothstep(9.,21.,p.y));
+    wrinkle*=1.-soleFold*smoothstep(.3,13.,worldP.y)*(.94-.63*plantarFlex);
+ }
  float spots=noise2(vec2(p.x+p.y*.51,p.z+.32*p.y)*.299)-.5;
  float freckle=noise2(vec2(p.x*.81-p.y*.27,p.z+.17*p.y)*.94)-.5;
  float mottling=(noise2(vec2(p.x*.89+p.y*.31,p.z+p.y)*.066)-.5)*.063;
  vec3 base=baseTone;
- base*=1.+.36*tex+.048*cloud+.047*spots+.032*freckle+.81*mottling+.008*padDetail.w*skinGrain;
+ base*=1.+(.36*tex+.048*cloud+.047*spots+.032*freckle+.81*mottling+.008*padDetail.w*skinGrain)*(1.-.49*pulp);
  // Preserve luminance at the distal pad. Tint the scattering, not the shadow.
+ warmth*=1.-.29*pulp;
  base*=vec3(1.+.143*warmth,1.-.155*warmth,1.-.104*warmth);
  base*=1.-vec3(.069,.098,.087)*wrinkle-vec3(-.036,.024,.019)*tip;
  // Capillary colour varies across the ball and heel. Avoid a hard line at the pads.
@@ -216,7 +260,7 @@ const skinColor=`
  float heelHeart=gaussian(p.z+88.,25.)*gaussian(p.x-5.,24.);
  float cushion=clamp(.91*inner+.85*outer+.83*heelHeart+.34*tip,0.,1.)*pad;
  float archLight=gaussian(p.z+13.,46.)*gaussian(p.x-9.,32.)*veil;
- float pressureColour=cushion*(1.-.54*contact)*(.82+.18*flush);
+ float pressureColour=(1.-.41*bailu)*cushion*(1.-.54*contact)*(.82+.18*flush);
  base*=1.+vec3(.045,.002,.003)*soleVeil+vec3(.187,-.139,-.106)*pressureColour;
  base*=1.+vec3(.057,.098,.082)*archLight+vec3(.007,.047,.035)*contact*cushion;
  float rosy=gaussian(p.z-.27*p.x-57.,30.)*veil;
@@ -252,6 +296,22 @@ const skinColor=`
    base*=1.+.076*pore+.024*cloud+.041*spots+.051*tex;
    base*=1.-vec3(.026,.049,.044)*wrinkle;
  }
+ if(bailu>.5){
+    // Warmth accumulates on the heel, ball and moving pulp rather than
+    // tinting the whole foot. Let the natural undertone show at the arch.
+    float flow=smoothstep(57.,102.,zPad)*(1.-smoothstep(11.,29.,p.y));
+    float zone=clamp(.65*flow+.28*tip+.3*heelHeart+.27*cushion,0.,1.);
+    float pigment=1.+.095*cloud+.035*spots+.11*plantarFlex;
+    base*=vec3(1.06,1.025,1.03)+vec3(.12,-.068,-.045)*zone*pigment*flush*.395;
+    base+=vec3(.023,.019,.021)*(1.-.6*bed)*smoothstep(2.,35.,p.y)*(1.-.48*satinZone);
+    base*=1.-.036*crease;
+    // The rest chart keeps this lobe on the distal pad as it curls.
+    // oField.z stores inverse thickness. Nail recesses are masked below.
+    digitMask=smoothstep(72.,107.,zPad)*(1.-smoothstep(15.,30.,p.y))*(.56+.44*plantarSide);
+    digitDepth=smoothstep(.07,.84,thin);
+    float pigmentRoll=clamp(.18*flow*(.25+.75*plantarSide)+.82*digitMask,0.,1.);
+    base*=1.+vec3(-.011,.119,.125)*pigmentRoll;
+ }
  // The bind-pose occlusion was baked between closed digits. When they open,
  // daylight reaches both sides again. Occlusion attenuates fill more than key.
  float openWeb=smoothstep(42.,79.,p.z-.33*p.x)*webRelease;
@@ -286,8 +346,8 @@ const skinBump=`
  vec3 dpdx=dFdx(-vViewPosition),dpdy=dFdy(-vViewPosition);
  vec3 R1=cross(dpdy,normal),R2=cross(normal,dpdx);
  float det=dot(dpdx,R1);
- vec2 slope=vec2(dot(bump,dFdx(refP)),dot(bump,dFdy(refP)))*.169*skinGrain;
- float relief=.109*wrinkle-.0029*skinGrain*padDetail.w;
+ vec2 slope=vec2(dot(bump,dFdx(refP)),dot(bump,dFdy(refP)))*.169*skinGrain*(1.-.53*pulp);
+ float relief=(.109+.039*bailu)*wrinkle-(.0029+.0019*bailu)*skinGrain*padDetail.w*(1.-.67*pulp);
  slope-=vec2(dFdx(relief),dFdy(relief));
  vec3 gradient=sign(det)*(slope.x*R1+slope.y*R2);
  normal=normalize(normal-gradient/max(abs(det),.0000001));
@@ -298,12 +358,13 @@ const finish=`
  float sideRim=pow(1.-clamp(dot(normal,atEye),0.,1.),3.);
  float warmthRim=smoothstep(-.9,.44,worldN.x+worldN.z*.79);
  vec3 transmission=vec3(.091,.026,.016)*thin*(.28+warmthRim*.46+sideRim*.6);
+ if(bailu>.5)transmission*=1.-digitMask;
  vec3 tint=vec3(1.,.93,.87);
  vec3 bounced=reflectedLight.indirectDiffuse*(1.-visibility)*.76;
  outgoingLight=max(vec3(0.),totalDiffuse-bounced)+totalSpecular*mix(.46,.91,coat)*(.92-.57*shortAO)+transmission*visibility;
  // Soft, warm light scattered back from neighbouring skin and the ground.
  outgoingLight+=base*(.029*toes+.023*tip+.042*soleVeil+.034*cushion+.052*archLight)*mix(vec3(.96,.88,.81),vec3(1.,.73,.61),midAO);
- outgoingLight+=sideRim*vec3(.037,.028,.022)*(.55+.45*warmthRim);
+ outgoingLight+=sideRim*vec3(.037,.028,.022)*(.55+.45*warmthRim)*(1.-.75*digitMask);
  outgoingLight+=base*vec3(.041,.029,.026)*(1.+.35*nearby);
  // Low, broad fill from the front of the desk. It is fixed in the room,
  // so the ball and heel pick it up only as the plantar plane rotates.
@@ -325,7 +386,7 @@ const finish=`
    float strip=gaussian(r.x+.39+.114*r.z,.24)*gaussian(r.z+.27,.46);
    float facing=smoothstep(.21,.69,worldN.y);
    float power=strip*facing*(1.-midAO*.65)*(.069+.131*coat)*(.87+.39*tex);
-   outgoingLight+=vec3(1.,.953,.86)*power;
+   outgoingLight+=vec3(1.,.953,.86)*power*(1.-.37*satinZone)*(1.-.81*digitMask);
    outgoingLight+=base*(.076*midAO*(1.-.61*contact)+.043*tip*visibility);
    outgoingLight*=1.-toes*vec3(.033,.021,.035);
    float softRoom=1.-smoothstep(.1,.8,abs(room-1.));
@@ -339,9 +400,9 @@ const finish=`
    // Soft light returning from the room and floor reaches around the
    // side of the distal pad. Keep contact dark where it actually rests.
    outgoingLight+=margin*vec3(.054,.029,.025)*(1.-towardFloor)*midAO*(.71+.29*top);
-   outgoingLight+=vec3(.029,.018,.016)*sideRim*(.51+.49*top);
+   outgoingLight+=vec3(.029,.018,.016)*sideRim*(.51+.49*top)*(1.-.75*digitMask);
    float flank=gaussian(r.x+.16,.155)*gaussian(r.z+.56,.485);
-   outgoingLight+=vec3(1.,.964,.921)*flank*top*coat*(.198+.082*tex);
+   outgoingLight+=vec3(1.,.964,.921)*flank*top*coat*(.198+.082*tex)*(1.-.48*satinZone)*(1.-.77*digitMask);
    outgoingLight*=1.-.052*joint;
    // Return diffuse light to an unloaded sole in the warm room.
    // This is tied to distance from the rug and the rest anatomy; it
@@ -364,26 +425,87 @@ const finish=`
    float wrapLight=smoothstep(-.67,.98,cosine);
    float reflectance=pow(max(0.,dot(r,source)),12.);
    float returnLight=dot(worldN,normalize(vec3(.64,-.58,.88)));
-   float support=freeSkin*(1.-.33*midAO);
+   float support=freeSkin*(1.-.33*midAO)*(1.-.68*pulp);
    outgoingLight*=1.+support*(.43*wrapLight-.386);
    outgoingLight+=base*support*vec3(1.,.989,.978)*(.083+.17*wrapLight+.1*max(0.,returnLight));
-   outgoingLight+=vec3(1.,.948,.911)*reflectance*support*(.048+.194*coat)*(.79+.31*tex);
+   outgoingLight+=vec3(1.,.948,.911)*reflectance*support*(.048+.194*coat)*(1.-.58*bailu)*(.79+.31*tex);
    outgoingLight*=1.-.035*freeSkin*wrinkle;
    // The thinner skin at the medial waist is lighter. Under the ball and
    // calcaneus the colour rolls off before reaching the outer silhouette.
    float midFoot=gaussian(p.z+13.,56.)*gaussian(p.x-6.4,36.);
    float calcaneus=gaussian(p.x-6.+.11*(p.z+87.),25.)*gaussian(p.z+88.,24.);
    float circulation=clamp(.75*hills+1.08*calcaneus+.5*padDetail.y,0.,1.);
-   float rose=circulation*(.72+.36*flush)*(.95+.158*cloud);
-   outgoingLight+=support*(vec3(.091,.084,.075)*midFoot+
+   float rose=(1.-.74*bailu)*circulation*(.72+.36*flush)*(.95+.158*cloud);
+   outgoingLight+=support*(vec3(.091,.084,.075)*midFoot*(1.-.35*bailu)+
         vec3(.126,-.007,.002)*rose+vec3(.033,.021,.024));
    // A broad window with a softer second lobe, fixed in room coordinates.
    // Only the specular highlight travels as the observer orbits the foot.
    float panel=gaussian(r.x+.28-.15*r.y,.34)*gaussian(r.y-.38,.23);
    float edgeLight=gaussian(r.x-.63,.19)*gaussian(r.y-.08,.55);
-   float shine=smoothstep(.18,.81,r.z)*(.72*panel+.39*edgeLight);
-   outgoingLight+=vec3(1.,.962,.944)*support*shine*(.087+.183*coat)*
+   float shine=smoothstep(.18,.81,r.z)*(.72*panel+.39*edgeLight)*(1.-.54*bailu);
+   outgoingLight+=vec3(1.,.962,.944)*support*shine*mix(.087+.183*coat,.054+.125*coat,bailu)*
        (.49+.32*circulation+.23*padDetail.y)*(.93+.46*tex+.13*cloud);
+ }
+ if(bailu>.5){
+    // A broad, low-intensity reflection makes the changing curvature
+    // of the dorsal surface visible without outlining every knuckle.
+    vec3 rr=reflect(-inverseTransformDirection(atEye,viewMatrix),worldN);
+    float pane=gaussian(rr.x+.28-.14*rr.z,.34)*gaussian(rr.z-.15,.53);
+    float shoulder=gaussian(p.y-18.,23.)*smoothstep(14.,76.,p.z);
+    float facing=smoothstep(-.25,.74,worldN.y);
+    outgoingLight+=vec3(.052,.048,.043)*pane*shoulder*coat*visibility*facing*(1.-.61*satinZone)*(1.-digitMask);
+    outgoingLight+=base*vec3(.045,.031,.024)*tip*(.46+.54*sideRim);
+    outgoingLight*=1.-.036*soleVeil*plantarFlex;
+    // Replace the extra studio fill on the pads with a single broad
+    // lobe, so the light rolls over the whole ball rather than tracing
+    // each metatarsal. Attenuate the return inside the interdigital clefts.
+    float broad=.5+.5*dot(worldN,normalize(vec3(-.22,.96,.29)));
+    float freePad=pulp*smoothstep(.1,14.,worldP.y);
+    float underBall=gaussian(p.z-31.-.16*p.x,36.)*gaussian(p.x-1.,38.);
+    vec3 diffusePad=base*vec3(1.,1.142,1.072)*(.26+1.38*broad*broad)*(.11+.89*visibility);
+    float occluded=smoothstep(66.,84.,p.z-.22*p.x)*shelter*(1.-.59*webRelease);
+    diffusePad*=exp(-occluded*vec3(.68,.93,.9));
+    diffusePad*=1.-.24*underBall;
+    outgoingLight=mix(outgoingLight,diffusePad+transmission*visibility,freePad*(.463+.196*underBall));
+    // Do not fill crevices, pressure contacts or the nail seat. Light
+    // travels inside skin only, before compositing any of the stockings.
+    float screenPad=exp(-1.8*(.52*shortAO+.85*midAO)*(1.-.34*openWeb));
+    float digitFree=digitMask*(1.-.86*bed)*screenPad*(1.-.93*touch*towardFloor);
+    vec3 lateralFlux=vec3(.157,.077,.062)*transmittedDigit*(.38+.62*digitDepth);
+    float radiant=dot(reflectedLight.directDiffuse,vec3(.32,.60,.08));
+    float litCap=smoothstep(.004,.254,radiant);
+    float shoulderLight=litCap*(1.-.89*smoothstep(.292,.607,radiant));
+    outgoingLight*=1.+digitMask*vec3(.048,.203,.202)*shoulderLight*screenPad;
+    float recess=digitMask*(1.-.79*litCap)*(.42+.58*digitDepth);
+    outgoingLight*=1.-recess*vec3(.114,.21,.167);
+    outgoingLight+=digitFree*lateralFlux*visibility;
+    // The pale plantar strip between pads receives diffuse bounce
+    // from the rounded front of the ball. It disappears on contact.
+    float lip=gaussian(zPad-75.,17.)*freePad;
+    outgoingLight*=1.+vec3(.225,.311,.30)*lip*screenPad;
+    outgoingLight*=1.-.215*underBall*freePad;
+    // Return light through the shallow web, not its occluded centre.
+    // The pocket follows the diverging phalanx instead of a cross-foot band.
+    float ray2=gaussian(p.x-3.6+.10*(p.z-91.),6.1)*gaussian(p.z-93.5,12.9);
+    float webZone=.26*gaussian(zPad-89.,14.)+.86*ray2;
+    float edgeWeb=gaussian(p.x+36.3,7.8)*gaussian(p.z-73.,12.);
+    float contactWeb=1.-smoothstep(.055,.435,padShade);
+    outgoingLight*=1.+vec3(.215,.387,.410)*freePad*webZone*screenPad*contactWeb;
+    float openPad=smoothstep(.3,13.,worldP.y)*veil;
+    vec3 edgeColour=vec3(1.23,1.58,1.62)+openPad*(vec3(.108,.114,.105)-edgeWeb*vec3(.31,.34,.31));
+    outgoingLight*=exp(-padShade*edgeColour*(1.-.55*openWeb));
+    // Reduce only the overlapping flank's occlusion. The compressed,
+    // thin tissue returns more red than blue, in the current lighting.
+    if(neighbourPad.z>0.){
+       float side=neighbourPad.y*(1.-bed)*veil;
+       float delta=.375*min(padShade,neighbourPad.x)*(1.-.55*openWeb)-.346*neighbourPad.y;
+       outgoingLight*=exp(delta*edgeColour*(1.-bed)*veil);
+       float underNeck=gaussian(zPad-104.5,8.7)*screenPad;
+       float litPulp=shoulderLight*gaussian(zPad-115.,12.);
+       outgoingLight*=1.+freePad*neighbourPad.z*
+             (vec3(.139,.16,.162)*underNeck-vec3(.20,.142,.116)*litPulp);
+       outgoingLight+=vec3(.118,.068,.06)*base*side*(.42+.58*litCap)*visibility;
+    }
  }
  if(textile>.5){
     vec3 tintYarn=dye(textile);
@@ -402,7 +524,7 @@ const finish=`
        outer+=tintYarn*vec3(.37,.294,.267)*soleLift*(.78+.22*visibility);
        den-=soleLift*(.275+.12*overlap+.061*cushion);
     }
-    if(textile>3.5){
+    if(textile>3.5&&textile<4.5){
        // Soft white jersey. Keep the knit luminous on the shadow side
        // without brightening skin, the floor or the surrounding scene.
        vec3 wrap=max(vec3(.37,.405,.46),clothShading);
@@ -412,6 +534,26 @@ const finish=`
        outer+=totalSpecular*.26+vec3(.071,.069,.085)*edge;
        den=.936+.125*(density-.32);
     }
+    if(textile>8.5){
+       vec3 strands=meshYarn(silkP,textile,density,bailu);
+       // A small amount of light is intercepted by the knit. Keep the
+       // response local to the plantar pads and the exposed toe pulp.
+       if(bailu>.5){
+          float trapped=clamp(.74*soleVeil+.26*tip,0.,1.)*(.6+.4*density);
+          outgoingLight*=1.-vec3(.065,.078,.075)*trapped;
+       }
+       float join=smoothstep(49.,56.,silkP.z-.229*silkP.x);
+       // Composite to the original coverage, even if both layers overlap.
+       float alpha=strands.x*(.946+.048*strands.z);
+       den=alpha*(1.-join)/max(.005,1.-alpha*join);
+       outer=meshTint(textile,strands,clothShading,edge)*visibility;
+    }else if(textile>4.5){
+       // Finish the repeat at the two rows of stitching on the cap.
+       float tipBlend=smoothstep(56.,78.,silkP.z-.229*silkP.x);
+       den=veilDensity(textile)*(1.-.76*tipBlend)+.072*ny+.16*edge+(density-.56)*.69;
+       float handoff=1.-smoothstep(65.,75.,silkP.z-.229*silkP.x);
+       figuredSilk(textile,silkP,edge,handoff,outer,den);
+    }
     outgoingLight=mix(outgoingLight,outer,clamp(den,0.,1.));
  }
  if(detailMode>.5){
@@ -420,23 +562,103 @@ const finish=`
    else outgoingLight=mix(vec3(.025,.45,.59),vec3(1.,.19,.03),clamp(joinID,0.,1.))*(.7+.4*normal.z);
  }
 `
-export function skinFinish(env,side,study){
+export function skinFinish(env,side,study,bailu,netHull){
  const mat=std(0xfff6f4,.516)
  mat.name='Opaline'
  mat.userData.webRelease=uni(0)
  mat.userData.plantarFlex=uni(0)
  mat.userData.jointCurl=uni(new Float32Array(10))
+ mat.userData.padAxis=uni(new Float32Array(40))
  mat.customProgramCacheKey=()=>'opaline-v1'
  mat.onBeforeCompile=s=>{
    const u=env.settings
-   Object.assign(s.uniforms,u,{study,microMap:uni(env.grain),webRelease:mat.userData.webRelease,
-     plantarFlex:mat.userData.plantarFlex,jointCurl:mat.userData.jointCurl})
+   Object.assign(s.uniforms,u,{study,bailu,netHull,microMap:uni(env.grain),webRelease:mat.userData.webRelease,
+     plantarFlex:mat.userData.plantarFlex,jointCurl:mat.userData.jointCurl,padAxis:mat.userData.padAxis})
    s.vertexShader=`
+    uniform float textile;
+    uniform vec4 netHull[${netCount}];
     attribute vec4 transport,tissue;attribute vec3 anatomy;
-    centroid varying vec4 oField,tissueField;centroid varying vec3 refP,worldP;varying float joinID;
+    centroid varying vec4 oField,tissueField;centroid varying vec3 refP,worldP,silkP;varying float joinID,plantarSide,padShade;
+    uniform vec4 padAxis[10];
+    varying vec3 neighbourPad;
+    // The shorter tip meets the flank of the longer ray at an oblique
+    // angle. Measure clearance to the tapered shaft, not tip to tip.
+    float padCoupling(vec4 a,vec4 b,vec4 c){
+       vec3 spine=b.xyz-a.xyz;
+       float k=clamp(dot(c.xyz-a.xyz,spine)/max(.01,dot(spine,spine)),0.,1.);
+       float mm=length(a.xyz+k*spine-c.xyz)-mix(a.w,b.w,k)-c.w;
+       return 1.-smoothstep(.87,3.8,mm);
+    }
    `+s.vertexShader.replace('#include <project_vertex>',`
     refP=anatomy;
+    // Use the underside of the resting mesh. This mask follows the toe
+    // around its joint and leaves the nail bed and instep unaffected.
+    plantarSide=smoothstep(-.45,.51,-normal.y);
+    // The rigid forefoot frame is also used by the outer knit. Read the
+    // actual sculpt near its join so a moving print is not stamped twice.
+    vec3 localKnit=(transformed-bones[1][3].xyz)*mat3(bones[1]);
+    silkP=mix(position,localKnit,smoothstep(9.,41.,position.z));
+    // Match the outer fabric in projection across the short overlap.
+    // Both orthographic and perspective views use the forefoot frame.
+    float band=localKnit.z-.229*localKnit.x;
+    if(textile>8.5&&band>27.&&band<72.){
+      vec3 eye=isOrthographic?vec3(0.,0.,1.):-normalize((modelViewMatrix*vec4(transformed,1.)).xyz);
+      vec3 ray=eye*mat3(modelViewMatrix)*mat3(bones[1]);
+      float t=8.;
+      for(int j=0;j<${netCount};j++){
+        vec4 plane=netHull[j];
+        float facing=dot(plane.xyz,ray);
+        if(facing>.038)t=min(t,(plane.w-dot(plane.xyz,localKnit))/facing);
+      }
+      silkP+=ray*clamp(t,0.,8.)*smoothstep(27.,48.,band)*(1.-smoothstep(60.,72.,band));
+    }
     worldP=(modelMatrix*vec4(transformed,1.)).xyz;
+    // Each moving toe blocks a small solid angle above a neighbouring
+    // surface. Evaluate the tapered capsule in deformed foot space, so
+    // light returns to the web as soon as the two toes move apart.
+    padShade=0.;
+    neighbourPad=vec3(0.);
+    if(footResponse>.5&&position.z>38.&&position.y<33.){
+      vec3 centreRay=vec3(0.);
+      vec2 pairWeight=vec2(0.);
+      if(position.z>59.&&position.y<25.){
+         // Bone IDs 5..10 and 21..23 belong to the middle three toes.
+         for(int k=0;k<4;k++){
+            float id=ids[k],ray=id>20.5?id-20.:floor(.5*(id-3.));
+            centreRay+=ratio[k]*(1.-step(vec3(.5),abs(ray-vec3(1.,2.,3.))));
+         }
+         if(dot(centreRay,vec3(1.))>.001){
+            pairWeight=vec2(padCoupling(padAxis[2],padAxis[3],padAxis[5]),
+                            padCoupling(padAxis[4],padAxis[5],padAxis[7]));
+            pairWeight*=smoothstep(59.,82.,position.z)*(1.-smoothstep(14.,25.,position.y));
+            pairWeight*=smoothstep(vec2(5.),vec2(19.),vec2(padAxis[5].y,padAxis[7].y));
+            neighbourPad.z=dot(centreRay,vec3(pairWeight.x,max(pairWeight.x,pairWeight.y),pairWeight.y));
+         }
+      }
+      for(int j=0;j<5;j++){
+        vec4 a=padAxis[j*2],b=padAxis[j*2+1];
+        vec3 line=b.xyz-a.xyz;
+        float t=clamp(dot(transformed-a.xyz,line)/max(dot(line,line),.01),0.,1.);
+        vec3 toAxis=a.xyz+t*line-transformed;
+        float d=max(length(toAxis),.01);
+        float r=mix(a.w,b.w,t);
+        // The local axis normally lies behind the surface. Requiring
+        // positive incidence also avoids self-shadowing the visible cap.
+        float cosine=dot(toAxis,objectNormal)/d;
+        float facing=smoothstep(-.39,.67,cosine);
+        float gap=max(d-r,0.);
+        float cover=r/(r+gap);
+        padShade+=facing*cover*cover*(1.-smoothstep(6.,16.,gap));
+        if(j>=1&&j<=3){
+           float link=j==2?dot(centreRay.xz,pairWeight):centreRay.y*(j==1?pairWeight.x:pairWeight.y);
+           float local=link*smoothstep(.06,.58,t);
+           float area=(1.-smoothstep(.35,8.7,gap))*smoothstep(-.63,.71,cosine);
+           neighbourPad.x+=local*(facing*cover*cover*(1.-smoothstep(6.,16.,gap)));
+           neighbourPad.y+=local*area;
+        }
+      }
+      padShade=min(padShade,1.23)*smoothstep(38.,56.,position.z)*(1.-smoothstep(20.,33.,position.y));
+    }
     oField=transport;tissueField=tissue;joinID=0.;
     for(int i=0;i<4;i++){float j=ids[i];joinID+=ratio[i]*((j>2.5&&j<12.5)?(.63+.36*mod(j+1.,2.)):(j>20.5?.81:j>12.5?(20.-j)*.097:.51));}
     #include <project_vertex>`)
@@ -445,30 +667,45 @@ export function skinFinish(env,side,study){
       vec3 spread=vec3(.359,.244,.203)*(.8+oField.z*.38);
       vec3 diffuseWrap=max(vec3(0.),(mu0+spread)/(1.+spread));
       vec3 softIrradiance=mix(vec3(dotNL),diffuseWrap,.84)*directLight.color;
+      if(digitMask>0.){
+         // Smooth the cosine terminator in the local normal frame. A
+         // wider red kernel carries light farther past the terminator.
+         vec3 radius=vec3(.56,.385,.323)*(.84+.47*digitDepth);
+         vec3 x=mu0+spread*.6;
+         vec3 cap=1.+spread*.6;
+         vec3 diffuseLobe=(x+sqrt(x*x+radius*radius))/(cap+sqrt(cap*cap+radius*radius));
+         softIrradiance=mix(softIrradiance,diffuseLobe*directLight.color,.74*digitMask);
+         // Approximate the chord length through an offset pad. The
+         // chromatic attenuation is stronger through its thick centre.
+         float chord=(1.26-.91*digitDepth)*(.54+max(-mu0,0.));
+         vec3 attenuation=exp(-chord*vec3(1.07,2.48,3.03));
+         float side=1.-smoothstep(-.38,.39,mu0);
+         transmittedDigit+=directLight.color*attenuation*side;
+      }
       reflectedLight.directDiffuse+=softIrradiance*BRDF_Lambert(material.diffuseColor);
    `)
    s.fragmentShader=decl+tone+knit+folds+s.fragmentShader
      .replace('#include <lights_physical_pars_fragment>',direct)
      .replace('#include <color_fragment>',skinColor)
-     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=.603-.248*coat+.118*tex+.041*crease-.009*toes-.022*cushion-.049*archLight+.063*tip*veil;')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=.603-.248*coat+.118*tex+.041*crease-.009*toes-.022*cushion-.049*archLight+.063*tip*veil+satinZone*(.057+.038*cloud+.029*spots)+.114*pulp;')
      .replace('#include <normal_fragment_maps>',skinBump)
      .replace('#include <opaque_fragment>',finish+'\n outgoingLight=clamp(outgoingLight,vec3(0.),vec3(5.8));\n #include <opaque_fragment>')
    soften(s)
  }
  return mat
 }
-export function polish(env,i,side,study){
+export function polish(env,i,side,study,bailu){
  const mat=std(0x912444,.235,.18)
  mat.name='Vernis'
  mat.customProgramCacheKey=()=>'glaze'
  mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,env.settings,{study,which:uni(i)})
+   Object.assign(s.uniforms,env.settings,{study,bailu,which:uni(i)})
    s.vertexShader=`centroid varying vec2 tile;attribute float glaze; centroid varying float enamel;\n`+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       tile=uv;enamel=glaze;`)
    s.fragmentShader=tone+knit+`
       centroid varying vec2 tile;centroid varying float enamel;
-      uniform float which,artwork,detailMode,textile,density,study;
+      uniform float which,artwork,detailMode,textile,density,study,bailu;
       uniform vec3 colorA,colorB,baseTone;\n`+s.fragmentShader
    .replace('#include <color_fragment>',`
     vec2 nUV=tile-.5;
@@ -504,6 +741,19 @@ export function polish(env,i,side,study){
          shell=mix(shell,baseTone*vec3(1.037,.868,.881),root*.59);
          paint=mix(shell,baseTone*vec3(1.127,1.04,.932),rim*.725)+grain;
          paint*=1.-.045*smoothstep(.912,1.017,edge);
+         if(bailu>.5){
+           // A quiet lunula, a slightly translucent free edge and hairline
+           // grain running along the plate. Keep the side walls in shadow.
+           float axis=nUV.x-.042*sin(1.72*which+1.8*tile.y);
+           float margin=tile.y+.30*sq(axis)+.026*axis*sin(2.17*which)-.012*which;
+           float pearlEdge=smoothstep(.82-aa,.935+aa,margin);
+           float crescent=1.-smoothstep(.07,.32,tile.y+.9*sq(nUV.x));
+           float fibre=noise2(vec2(64.*tile.x,2.6*tile.y+which))-.5;
+           vec3 bedTone=baseTone*mix(vec3(1.11,.71,.749),vec3(.992,.652,.693),side);
+           bedTone+=vec3(.048,.091,.097)*crescent*(1.-.14*which)+.016*fibre;
+           paint=mix(bedTone,baseTone*vec3(1.125,1.033,1.023),.62*pearlEdge);
+           paint=mix(paint,baseTone*vec3(1.045,.788,.77),.47*smoothstep(.78,1.04,edge));
+         }
        }
     }
     float glimmer=0.;
@@ -521,7 +771,8 @@ export function polish(env,i,side,study){
    `)
    .replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=mix(.605,.214+.04*glint+(.085+.046*study)*natural,enamel);`)
+      roughnessFactor=mix(.605,.214+.04*glint+(.085+.046*study)*natural,enamel);
+      if(bailu>.5&&natural>.5)roughnessFactor=mix(.359+.006*which,.526,smoothstep(.63,1.03,edge));`)
    .replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
       metalnessFactor=enamel*mix(.145,.57,glint)*(1.-natural);`)
@@ -543,9 +794,22 @@ export function polish(env,i,side,study){
           vec3(.995,.96,.927)*(.386*gl+.15*vel+.051*fres+.118*gleam)*enamel;
        outgoingLight+=paint*vec3(.151,.197,.223);
     }
-    if(detailMode<.5)outgoingLight+=natural*(1.-enamel)*baseTone*vec3(.145,.113,.108);
-    if(textile>3.5)outgoingLight=dye(textile)*(.91+.21*nw.y);
-    else if(textile>.5)outgoingLight=mix(outgoingLight,dye(textile)*(.54+.24*nw.y),clamp((textile>2.5?.804:.561)+.6*(density-.56),.14,.97));
+    if(detailMode<.5){
+       outgoingLight+=natural*(1.-enamel)*baseTone*vec3(.145,.113,.108);
+       if(bailu>.5&&natural>.5){
+          float wall=smoothstep(.62,1.04,edge);
+          float streak=gaussian(wr.x+.365-.128*wr.z,.106+.008*which)*gaussian(wr.z+.36,.43);
+          float softbox=gaussian(wr.x-.12,.241)*gaussian(wr.z+.58,.102);
+          float gloss=(.307*streak+.154*softbox+.043*fres)*(1.-.78*wall);
+          outgoingLight=totalDiffuse*.991+totalSpecular*(.71-.27*wall)+paint*vec3(.15,.172,.172)+gloss*vec3(1.,.96,.91);
+       }
+    }
+    // Open mesh leaves the enamel visible through the yarn gaps.
+    if(textile<8.5){
+       if(textile>4.5)outgoingLight=mix(outgoingLight,dye(textile)*(.61+.26*nw.y),clamp(veilDensity(textile)*.69+.55*(density-.56),.08,.88));
+       else if(textile>3.5)outgoingLight=dye(textile)*(.91+.21*nw.y);
+       else if(textile>.5)outgoingLight=mix(outgoingLight,dye(textile)*(.54+.24*nw.y),clamp((textile>2.5?.804:.561)+.6*(density-.56),.14,.97));
+    }
     outgoingLight=clamp(outgoingLight,vec3(0.),vec3(9.5));
     #include <opaque_fragment>`)
  }

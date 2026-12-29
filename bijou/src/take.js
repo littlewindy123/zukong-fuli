@@ -6,11 +6,20 @@ const $=s=>document.querySelector(s)
 const vals=['x','z','yaw','base','bend','shin','bank','sway','twist','fan','heel']
 const key='Forma.Bijou.Tape.1'
 const edges=['hallux','little','gather']
+// Keep the 16/19/27-value recordings readable. A fold can blend into
+// another action, so store its weight on that foot rather than a mode ID.
 const pack=q=>[...vals.map(k=>q[k]||0),...q.digits,...edges.map(k=>q[k]||0),
-  ...(q.trace?captureRays.map(k=>q[k]||0):[])].map(x=>Math.round(x*100)/100)
+  ...(q.trace||q.foldRetake?captureRays.map(k=>q[k]||0):[]),
+  ...(q.foldRetake?[q.foldRetake]:[])].map(x=>Math.round(x*100)/100)
 const unpack=a=>Object.assign(Object.fromEntries(vals.map((v,i)=>[v,a[i]])),{digits:a.slice(vals.length,16)},
   Object.fromEntries(edges.map((v,i)=>[v,clamp(a[16+i]||0,0,100)])),
-  a.length===27?Object.fromEntries(captureRays.map((v,i)=>[v,clamp(a[19+i],i===7?-26:i?-12:0,i===7?24:i===6?20:(i?12:1))])):null)
+  a.length>=27?Object.fromEntries(captureRays.map((v,i)=>[v,clamp(a[19+i],i===7?-26:i?-12:0,i===7?24:i===6?20:(i?12:1))])):null,
+  a.length===28?{foldRetake:a[27]}:null)
+function validPose(a){
+  return Array.isArray(a)&&[16,19,27,28].includes(a.length)&&
+    a.every(x=>Number.isFinite(x)&&Math.abs(x)<=400)&&
+    (a.length!==28||(a[27]>=0&&a[27]<=1))
+}
 const MAX=24,HZ=36
 // A take stores only joint positions and their time, never footage, browser
 // permissions or a microphone. A reversible loop closes arbitrary start/end poses.
@@ -20,7 +29,7 @@ function tape(data){
   const frames=[]
   for(const f of data){
      if(!Array.isArray(f)||f.length!==3||!Number.isFinite(f[0])||f[0]<prev||f[0]<0||f[0]>MAX+.2)return null
-     if(!f.slice(1).every(a=>Array.isArray(a)&&[16,19,27].includes(a.length)&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<=400)))return null
+     if(!f.slice(1).every(validPose))return null
      span=prev=f[0];wide=wide||f[1][3]>46||f[2][3]>46
      frames.push({t:f[0],pose:[unpack(f[1]),unpack(f[2])]})
   }

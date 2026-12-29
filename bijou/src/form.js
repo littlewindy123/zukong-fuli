@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {segmentWeights,curlRay,count,middle} from './phalanges.js'
 import {articulate} from './digit-chain.js'
+import {approach} from './bailu-contact.js'
 import {ankleRig,ankleWeights,supportHeight} from './ankle.js'
 import {gunzipSync} from 'fflate'
 import {V,M,mix,clamp,abs,cos,sin,max,min,rad,uni,exp,smooth,turn,move,RX,RY,RZ,group,mesh} from './math.js'
 import {skinFinish,polish} from './surface.js'
 import {anklet} from './pearls.js'
-import {stockings} from './silk.js'
+import {stockings,netPlanes} from './silk.js'
 import {salon,angle as heelAngle} from './couture.js'
 
 const read=data=>Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),s=>s.charCodeAt(0))
@@ -86,12 +87,18 @@ attribute vec3 weightDy,weightDz,weightDw;
 attribute vec4 tissuePose;
 attribute vec3 tissueNormal;
 uniform vec4 tissueDrive;
+attribute vec4 cheek;
+uniform vec2 pressurePair;
+float cushionWeight(){
+ return cheek.w<.5?0.:cheek.w<1.5?pressurePair.x:pressurePair.y;
+}
 uniform float heelPress;
+uniform float footResponse;
 float response(){
  return tissueDrive[int(tissuePose.w+.01)];
 }
 vec3 restPoint(){
- return position+(tissuePose.xyz-128.)*(response()*.025);
+ return position+(tissuePose.xyz-128.)*(response()*.025)+(floor(cheek.xyz/256.)-128.)*(.01*cushionWeight());
 }
 // The blended orientation alone is not the normal of a bending surface.
 // Add the skin weight derivatives to the two moving tangent directions.
@@ -179,14 +186,22 @@ function fit(mat,matrices,settings){
  mat.onBeforeCompile=function(s,r){
    update.call(this,s,r)
    s.uniforms.bones=uni(matrices)
-   for(const name of ['pressP','pressAxis','pressRadius','marbles','ballCount','footwear','tissueDrive','heelPress'])s.uniforms[name]=settings[name]
+   for(const name of ['pressP','pressAxis','pressRadius','marbles','ballCount','footwear','tissueDrive','heelPress','footResponse','pressurePair'])s.uniforms[name]=settings[name]
    s.vertexShader=bind+s.vertexShader.replace('void main() {','void main() { \nmat4 deform=poseMatrix();')
       .replace('#include <begin_vertex>','vec3 transformed=loaded(deform);')
       .replace('#include <beginnormal_vertex>',`
         vec3 atPress=(deform*vec4(restPoint(),1.)).xyz;
         float u=unloaded(atPress.y);
         vec3 tissueSlope=(tissueNormal-128.)*(response()/300.);
-        vec3 objectNormal=skinNormal(deform,normal+tissueSlope+(recoil.xyz-128.)*(u/127.));
+        vec3 objectNormal=skinNormal(deform,normal+tissueSlope+(recoil.xyz-128.)*(u/127.)+(mod(cheek.xyz,256.)-128.)*(cushionWeight()/360.));
+        // The release varies with world height. Apply its derivative
+        // to the normal as a pad comes off the ground, before the heel
+        // contact correction. Endpoints keep the original normal.
+        if(footResponse>.5&&u>0.&&u<1.){
+           float h=clamp((atPress.y-.18)/13.22,0.,1.);
+           float k=recoil.w*.025*6.*h*(1.-h)/13.22;
+           objectNormal.y+=k*dot(objectNormal,deform[1].xyz)/max(.05,1.-k*deform[1].y);
+        }
         atPress-=deform[1].xyz*(u*recoil.w*.025);
         pressure(atPress,objectNormal);
         objectNormal.xz*=mix(1.,clamp((atPress.y+2.)*.25,.05,1.),heelPress);
@@ -212,8 +227,12 @@ export function makeFoot(env,last,side){
  const root=group(scene),shadeRoot=group(footprint)
  root.scale.x=sg;shadeRoot.scale.x=sg
  const matrices=Array.from({length:count},M)
- const study=uni(0)
- const material=fit(skinFinish(env,side,study),matrices,settings)
+ const study=uni(0),bailu=uni(0)
+ settings.footResponse=bailu
+ settings.pressurePair=uni(last.pressure)
+ const settle=approach(last,matrices,tissue)
+ settings.netHull=netPlanes()
+ const material=fit(skinFinish(env,side,study,bailu,settings.netHull),matrices,settings)
  const obj=mesh(root,g,material);obj.frustumCulled=false
  obj.customDepthMaterial=fit(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),matrices,settings)
  const footDepth=new T.ShaderMaterial({
@@ -234,12 +253,12 @@ export function makeFoot(env,last,side){
  const rings=anklet(root,last,side,env),silk=stockings(root,last,matrices,settings)
  const shoe=salon(root,last,env,matrices)
  const covers=nails.map(({g,j},i)=>{
-   const m=mesh(root,g,polish(env,i,side,study))
+   const m=mesh(root,g,polish(env,i,side,study,bailu))
    m.matrixAutoUpdate=false;m.matrix=matrices[j];m.frustumCulled=false
    return m
  })
  const P=g.attributes.position.array,B=g.attributes.ids.array,W=g.attributes.ratio.array
- const D=g.attributes.tissuePose.array
+ const D=g.attributes.tissuePose.array,cheek=g.attributes.cheek.array
  if(!env.apertureLimits)env.apertureLimits=[]
  const rim=[]
  for(let k=0;k<P.length;k+=3)if(P[k+1]>523){
@@ -274,8 +293,24 @@ export function makeFoot(env,last,side){
    }
    return clearance>0?supportHeight(heel/255,least/255,clearance):least/255
  }
+
+ // A short last with a broad hallux can still meet its opposite. Reserve
+ // room for the loaded inner edge at the neutral toe-in (~8 degrees).
+ // Refit only when the user changes the shape, never during a toe wave.
+ let widthVersion=-1,knitAllowance=0
+ function medialEdge(){
+   if(widthVersion===last.version)return knitAllowance
+   widthVersion=last.version
+   knitAllowance=0
+   for(let j=0;j<P.length;j+=3){
+     const z=P[j+2]
+     if(z>20&&P[j+1]<49)knitAllowance=max(knitAllowance,P[j]+.14*(z-60)-47)
+   }
+   return knitAllowance
+ }
  const A=J[1],O=V(0,0,60)
  const anchor=V(),crossAxis=V(),relative=M()
+ const padPoint=V()
  function respond(heel,drive,base,worn,bend){
    const turns=relative.copy(matrices[1]).invert().multiply(matrices[20]).elements
    const flex=Math.atan2(turns[6],turns[5])/rad
@@ -304,7 +339,7 @@ export function makeFoot(env,last,side){
    // Opening the toes on a planted foot must not slide the ankle sideways.
    const {width,lengths,round}=last.shape
    const extra=.52*max(0,width)+.19*max(0,lengths[0],lengths[1]-2)+.067*max(0,round)
-   const margin=worn===3?13.9+.49*max(0,width):extra
+   const margin=worn===3?13.9+.49*max(0,width):!worn&&settings.textile.value?max(extra,medialEdge()):extra
    const x=s.x+(2*smooth(-37,37,s.x)-1)*margin-(worn&&worn!==3?sg*5.5:0)
    const heel=worn?heelAngle:(s.heel||0)
    const {b,q0,q1,end}=ankleRig(s,sg,heel,worn,A,O,fitting)
@@ -337,11 +372,37 @@ export function makeFoot(env,last,side){
    // The closer, shorter daylight last has less lateral clearance than
    // the captured one. As it leaves the floor and curls, let the arc
    // widen through the heads, well before the nail beds pass each other.
-   study.value=last.shape.cast==='daylight'?1:0
+   const compact=last.shape.cast==='bailu'
+   study.value=last.chain?1:0
+   bailu.value=compact?1:0
    const quiet=!worn&&study.value>0
+   // On a loaded heel pivot III may flex ahead of IV. Let the two outer
+   // rays yield together, before floor correction lifts their pads.
+   const relief=compact&&!worn&&!fitting&&!settings.textile.value?
+     smooth(2,7,abs(bank))*smooth(3,12,drive[3]-drive[2])*
+     smooth(2,6,-(s.bend||0))*(1-smooth(.5,9,base)):0
    const reach=quiet?max(track,.49*smooth(19,54,-min(...drive))*
        max(smooth(8,27,base),smooth(12,38,-(s.bend||0)))):0
    const opening=quiet&&fan<0?fan*.33:fan
+   // A deep unsupported curl can roll the fourth pad under III when
+   // the fan closes. Leave a small clearance at its metatarsal pivot.
+   const curlRoom=compact&&!worn&&!fitting&&!settings.textile.value?
+      (1-track)*smooth(9,28,base)*smooth(50,65,s.gather||0)*
+      smooth(20,40,-max(drive[2],drive[3]))*(1-smooth(8,24,opening)):0
+   // At the limit of an airborne spread the straighter hallux needs
+   // slightly less abduction. Keep the ankle and the support pose fixed.
+   const halluxLimit=compact&&!worn&&!fitting&&!settings.textile.value?
+      2.5*smooth(10,29,base)*smooth(39,73,s.hallux||0):0
+   // The rays release together so a lifted neighbour cannot drag one
+   // side wall into the next during an independent toe movement.
+   let passive=0
+   if(compact&&!worn&&!fitting&&!settings.textile.value){
+      // A continuous fourth-power mean follows the leading toe without
+      // snapping the derivative when another digit overtakes it.
+      const effort=Math.sqrt(Math.sqrt(.2*drive.reduce((sum,v)=>sum+v*v*v*v,0)))
+      passive=(1-smooth(9,33,effort))*(1-smooth(12,41,s.gather||0))
+   }
+   let relaxed=1
    for(let j=0;j<5;j++){
      const knit=settings.textile.value
      const q=drive[j]*(knit===1?.83:knit?.66:1.),up=max(q,0),curl=-min(q,0)
@@ -379,7 +440,35 @@ export function makeFoot(env,last,side){
      const flexion=track?clamp(endBend+release,-8.5,61):endBend
      if(last.chain){
         const free=max(smooth(1,25,base),smooth(18,41,-(s.bend||0)))
-        articulate(matrices,j,last.chain[j],{lateral,hinge,tip:flexion,curl,up,close,held,grip,reach,spread,trail,free,worn})
+        // The recorded second ray leads the third on a strong grip.
+        // Preserve that difference after the independent drive is smoothed.
+        const lead=compact&&!knit&&!worn&&s.foldRetake&&(j===1||j===2)?
+          s.foldRetake*smooth(18,61,s.gather||0)*smooth(16,61,-d2)*
+          (.537*smooth(16,89,-d1)+.286*smooth(7,17,s.knuckle||0)*smooth(32,59,base)+
+            .055*smooth(40,65,base))*
+          (j===1?1:-1)*clamp(36.5/last.chain[j].length,.74,1.13):0
+        // Passive digital flexion follows an elevated, relaxed foot.
+        // A deliberate fan, active grip or captured motion takes over.
+        const softness=knit>8?.62:knit?0:1
+        const rest=compact&&!worn?softness*(1-track)*smooth(6,28,base)*smooth(19,48,-(s.bend||0))*
+          (1-smooth(17,46,opening))*(1-smooth(12,43,s.gather||0))*
+          (1-smooth(11,28,up))*(1-smooth(19,43,curl)):0
+        if(j>=1&&j<=3)relaxed=min(relaxed,rest)
+        // A suspended relaxed toe carries less flexion at its root.
+        // Fade before the active grip, toe spread or textile fit takes over.
+        const ease=rest*passive
+        const driftIn=rest*[-.34,.89,1.63,2.29,6.4][j]-ease*[-0.14,0,0,0.12,0.88][j]
+        const lift=rest*[3.92,6.51,7.21,7.76,7.03][j]-ease*[5.05,11.2,11.7,11.75,10.45][j]
+        const bend=rest*[9.31,15.46,15.15,14.13,13.68][j]-ease*[14.6,15.6,19,22.5,23.1][j]
+        const ray=lateral-1.08*lead+driftIn-relief*[0,0,0,.68,.54][j]-
+          (j===3 ? .72*curlRoom : j===0 ? halluxLimit : 0)
+        articulate(matrices,j,last.chain[j],{lateral:ray,hinge:hinge+5*lead+lift,tip:flexion+4*lead+bend,curl,up,close,held,grip,reach,spread,trail,free,worn,compact,rest})
+        // Keep a small terminal turn around the real DIP pivot, including
+        // the rigid socket of the nail, instead of hanging the whole tip.
+        if(ease&&j){
+           const q=last.chain[j],a=ease*[0,7.7,8.95,9.5,10.8][j]
+           matrices[h+1].multiply(turn(q.dip,RY(q.distalAxis).multiply(RX(a)).multiply(RY(-q.distalAxis))))
+        }
         continue
      }
      matrices[h].copy(matrices[2])
@@ -408,6 +497,7 @@ export function makeFoot(env,last,side){
      // briefly disappears behind the distal pad in the reference.
      curlRay(matrices,last,j,flexion,close,curl,spread,grip,held)
    }
+   settle(compact&&!worn&&!fitting&&!settings.textile.value?relaxed:0,opening)
    matrices.forEach((_,j)=>stamp(j))
    // Clamp the root to the broad pad or heel before the individual toe contacts.
    let dy=-low(5,worn?0:base,quiet&&!fitting)
@@ -448,6 +538,14 @@ export function makeFoot(env,last,side){
         if(j){matrices[middle(j)].premultiply(corrective);stamp(middle(j))}
      }
    }
+   // On a strong heel raise the ball frame can sit below every real
+   // support point. Keep that stable frame for the joint solve above,
+   // then seat the lowest actual pad. Never pull a swinging foot down.
+   if(compact&&!worn&&!fitting&&!settings.textile.value&&heel>1.6&&base<2){
+      let gap=low(5)+dy
+      for(let j=0;j<5;j++)gap=min(gap,low(j)+dy)
+      dy-=smooth(1.6,6.6,heel)*(1-smooth(0,2,base))*clamp(gap-.06,0,2.5)
+   }
    if(worn){
       dy=shoe.support(base,s)
       if(!last.chain)for(let j=1;j<5;j++)matrices[middle(j)].copy(matrices[4+2*j])
@@ -460,6 +558,19 @@ export function makeFoot(env,last,side){
       const mid=j?matrices[middle(j)]:matrices[h+1]
       compression[2*j]=smooth(-4,33,jointAngle(matrices[h],mid))
       compression[2*j+1]=j?smooth(-2,19,jointAngle(mid,matrices[h+1])):0
+      if(compact){
+         // The proximal and terminal links carry interior shadow samples.
+         // Use the final joint solve so floor correction moves them too.
+         const q=last.chain[j],data=material.userData.padAxis.value,o=8*j
+         padPoint.copy(q.ip).lerp(q.base,.32)
+         padPoint.y-=[4.6,5.5,5.4,4.8,4.4][j]
+         padPoint.applyMatrix4(matrices[h]).toArray(data,o)
+         data[o+3]=[9.4,6.35,5.8,5.4,5.1][j]
+         padPoint.copy(q.end)
+         padPoint.y-=[2.4,2.6,2.7,2.4,2.1][j]
+         padPoint.applyMatrix4(matrices[h+1]).toArray(data,o+4)
+         data[o+7]=[10.6,7.32,6.29,5.35,5.08][j]
+      }
    }
    if(worn)shoe.sync()
    root.rotation.y=yaw*rad
@@ -499,8 +610,10 @@ export function makeFoot(env,last,side){
    if(!deferDress)dress(s,t,dt)
  }
  function dress(s,t,dt){
-   if(settings.footwear.value)rings.container.visible=false
-   else rings.update(matrices,t,dt,s)
+   if(settings.footwear.value){
+     if(rings.container.visible)rings.reset()
+     rings.container.visible=false
+   }else rings.update(matrices,t,dt,s)
    silk.update(settings.textile.value)
  }
  function refreshShin(){
@@ -510,8 +623,13 @@ export function makeFoot(env,last,side){
  const vertex=(k,v=V())=>{
     v.set(0,0,0)
     const offset=4*k,weight=tissue.getComponent(D[offset+3])*.025
+    const channel=cheek[offset+3]
+    const press=channel?last.pressure.getComponent(channel-1)*.01:0
     for(let i=4*k;i<4*k+4;i++)if(W[i]>0){
        const q=V().fromArray(P,3*k)
+       if(press){
+          q.x+=((cheek[offset]>>8)-128)*press;q.y+=((cheek[offset+1]>>8)-128)*press;q.z+=((cheek[offset+2]>>8)-128)*press
+       }
        if(weight){
           q.x+=(D[offset]-128)*weight;q.y+=(D[offset+1]-128)*weight;q.z+=(D[offset+2]-128)*weight
        }

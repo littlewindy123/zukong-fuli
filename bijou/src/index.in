@@ -48,6 +48,7 @@
    <button aria-label="珍珠白薄袜" data-sock="1" data-tip="珍珠白"><i></i></button>
    <button aria-label="烟灰薄袜" data-sock="2" data-tip="烟灰"><i></i></button>
    <button aria-label="墨黑薄袜" data-sock="3" data-tip="墨黑"><i></i></button>
+   <button id="show-wardrobe" data-tip="全部袜饰和脚链" aria-label="全部袜饰和脚链" aria-controls="look" aria-expanded="false"><span aria-hidden="true"><b></b><b></b><b></b><b></b></span></button>
   </div>
   <div class="glass shutter">
     <button id="book" data-tip="造型册 · L" aria-label="打开造型册">@i:bookmarks@</button>
@@ -109,6 +110,7 @@
         <button data-last="8" title="掌垫饱满">海棠</button><button data-last="9" title="修长趾列">清荷</button>
         <button data-last="10" title="窄跟长二趾">水仙</button><button data-last="11" title="前宽后稳">茉莉</button>
         <button data-last="12" title="窗边 · 柔和脚背">初晴</button>
+        <button data-last="13" title="白露 · 圆润前掌与渐短趾列">白露</button>
         <button id="window-portrait" title="切换至初晴双足、自然站姿和午后窗光">@i:sun-high@窗边预览</button>
      </div>
      <p id="last-description" aria-live="polite"></p>
@@ -175,14 +177,29 @@
      </div>
      <hr>
      <div class="option"><span>脚链</span><output id="buckle-info"></output></div>
-     <div class="segment wide">
-       <button data-jewel="0">无</button><button data-jewel="1">珍珠</button>
-       <button data-jewel="2">黑曜</button><button data-jewel="3">金坠</button>
+     <div class="segment wide samples" id="anklets" role="group" aria-label="脚链">
+       <button data-jewel="0" aria-label="不佩戴" title="不佩戴">无</button>
+       <button data-jewel="1" aria-label="珍珠金链" title="珍珠金链">珍珠</button>
+       <button data-jewel="2" aria-label="黑曜石链" title="黑曜石链">黑曜</button>
+       <button data-jewel="3" aria-label="金色晶坠" title="金色晶坠">金坠</button>
+       <button data-jewel="4" aria-label="月牙与蓝晶" title="月牙与蓝晶">银月</button>
+       <button data-jewel="5" aria-label="青玉平安扣" title="青玉平安扣">青玉</button>
+       <button data-jewel="6" aria-label="樱粉蝴蝶结" title="樱粉蝴蝶结">樱结</button>
+       <button data-jewel="7" aria-label="双星流苏" title="双星流苏">星芒</button>
      </div>
-     <div class="option"><span>袜饰</span></div>
-     <div class="segment wide">
-       <button data-sock="0">原肤</button><button data-sock="1">珍珠白</button>
-       <button data-sock="4" aria-label="月白针织袜">月白</button><button data-sock="2">烟灰</button><button data-sock="3">墨黑</button>
+     <div class="option"><span>袜饰</span><output id="stocking-label"></output></div>
+     <div class="segment wide samples" id="stockings" role="group" aria-label="全部袜饰">
+       <button data-sock="0" aria-label="原肤" title="原肤"><i aria-hidden="true"></i>原肤</button>
+       <button data-sock="1" aria-label="珍珠白薄袜" title="珍珠白薄袜"><i aria-hidden="true"></i>珍珠白</button>
+       <button data-sock="2" aria-label="烟灰薄袜" title="烟灰薄袜"><i aria-hidden="true"></i>烟灰</button>
+       <button data-sock="3" aria-label="墨黑薄袜" title="墨黑薄袜"><i aria-hidden="true"></i>墨黑</button>
+       <button data-sock="4" aria-label="月白针织袜" title="月白针织袜"><i aria-hidden="true"></i>月白</button>
+       <button data-sock="5" aria-label="莓红点纱" title="莓红点纱"><i aria-hidden="true"></i>莓点</button>
+       <button data-sock="6" aria-label="雾蓝菱格" title="雾蓝菱格"><i aria-hidden="true"></i>雾蓝</button>
+       <button data-sock="7" aria-label="香槟细闪" title="香槟细闪"><i aria-hidden="true"></i>香槟</button>
+       <button data-sock="8" aria-label="墨藤蕾丝" title="墨藤蕾丝"><i aria-hidden="true"></i>墨藤</button>
+       <button data-sock="9" aria-label="墨茶渔网" title="墨茶渔网"><i aria-hidden="true"></i>墨茶</button>
+       <button data-sock="10" aria-label="栗棕细网" title="栗棕细网"><i aria-hidden="true"></i>栗棕</button>
      </div>
      <div class="digits" id="density-row" hidden></div>
      <button class="bar" id="book-look">@i:bookmarks@造型册</button>

@@ -27,6 +27,7 @@ export const blend=(a,b,k)=>{
  let p=empty()
  for(const key in p)p[key]=key==='digits'?a.digits.map((v,i)=>mix(v,b.digits[i],k)):mix(a[key]||0,b[key]||0,k)
  if(a.trace||b.trace)for(const key of captureRays)p[key]=mix(a[key]||0,b[key]||0,k)
+ if(a.foldRetake||b.foldRetake)p.foldRetake=mix(a.foldRetake||0,b.foldRetake||0,k)
  return p
 }
 function suspended(f,t){
@@ -150,7 +151,11 @@ function seated(i,t){
    digits,fan:4+(i?62:54)*first+(i?22:48)*second-4*pull}
 }
 function take(mode,i,t){
- if(Object.hasOwn(studies,mode))return {...empty(),...studies[mode](i,t)}
+ if(Object.hasOwn(studies,mode)){
+   const p={...empty(),...studies[mode](i,t)}
+   if(mode==='fold'&&i===1)p.foldRetake=1
+   return p
+ }
  let p=initial()[i]
  if(mode==='still')return p
  if(mode==='stride')return {...empty(),...transfer(i,t)}
@@ -326,16 +331,20 @@ export function poseController(){
           // starting angle so hand-edited and paused poses get the same arc.
           const steep=smooth(15,53,-a.bend)
           const unfold=mix(u,smooth(.02,.76,enter),steep)
-          const clearance=steep*sin(PI*enter)**2
+          // Keep the passing heel ahead of the other toe box. A lifted
+          // sole can occupy this corridor even at a modest ankle angle.
+          // Both additions vanish with zero velocity at either end.
+          const arcHeight=sin(PI*enter)**2
+          const clearance=steep*arcHeight,raised=smooth(5,39,a.base)*arcHeight
           s.bend=mix(a.bend,b.bend,unfold)
           s.shin=mix(a.shin,b.shin,unfold)
           if(j===0){
-            s.z=mix(a.z,b.z,smooth(0,.6,enter))+31*sin(PI*enter)+22*clearance
+            s.z=mix(a.z,b.z,smooth(0,.6,enter))+31*sin(PI*enter)+38*clearance+10*raised
             s.x=mix(a.x,b.x,smooth(.24,.95,enter))
-            s.base=mix(a.base,b.base,v)+45*sin(PI*enter)
+            s.base=mix(a.base,b.base,v)+45*sin(PI*enter)+5*clearance
             s.sway=mix(a.sway,b.sway,smooth(.32,.99,enter))+3.6*sin(PI*enter)
           }else{
-            s.z=mix(a.z,b.z,smooth(.02,.41,enter))-13*clearance
+            s.z=mix(a.z,b.z,smooth(.02,.41,enter))-22*clearance-16*raised
             s.x=mix(a.x,b.x,smooth(.26,.91,enter))
             s.sway=mix(a.sway,b.sway,smooth(.38,.95,enter))-2.6*sin(PI*enter)
             s.base+=12*sin(PI*enter)
@@ -366,7 +375,7 @@ export function poseController(){
    get edits(){return hold?.edit||state},
    get held(){return !!hold},
    archive(){return hold?structuredClone({sample:hold.sample,edit:hold.edit}):null},
-   get mode(){return motion},get moving(){return playing||fading},
+   get mode(){return motion},get transitioning(){return fading},get moving(){return playing||fading},
    get playing(){return playing},set playing(v){
       if(v&&hold){
         from=structuredClone(poses);previous=motion;span=.39;fade=0;fading=true;hold=null

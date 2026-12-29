@@ -65,6 +65,7 @@ export function interfaceUI(env,feet,ctrl,camera,app){
    camera.layout();app.wake(.72)
  }
  function setTab(t){
+   $('#show-wardrobe').setAttribute('aria-expanded',String(t==='look'))
    tab=t;document.body.classList.toggle('open',!!tab)
    mark('panel',t);$('#tray').hidden=!t
    if(t){
@@ -104,9 +105,17 @@ export function interfaceUI(env,feet,ctrl,camera,app){
    camera.select(n);mark('cam',n);$('#view-title').textContent=$('[data-cam="'+n+'"]').textContent.trim()
    dismiss();app.wake(.95)
  }
+ $('#show-wardrobe').onclick=()=>{
+   setTab('look')
+   $('#stockings').scrollIntoView({block:'nearest'})
+ }
  function bare(v){
    material=+v;s.textile.value=material;mark('sock',material)
    $('#density-row').hidden=!material
+   const name=$('#stockings [data-sock="'+material+'"]').getAttribute('aria-label')
+   $('#stocking-label').textContent=material?name:''
+   $('#show-wardrobe').classList.toggle('chosen',material>=4)
+   $('#show-wardrobe').dataset.tip=material>=4?name+' · 全部搭配':'全部袜饰和脚链'
    if(material&&display)surface(0)
    app.wake(.25)
  }
@@ -124,14 +133,22 @@ export function interfaceUI(env,feet,ctrl,camera,app){
    if(display)surface(0)
    app.wake(.23)
  }
- function jewel(v){gem=+v;s.jewel.value=gem;mark('jewel',gem);app.wake(.6)}
+ function jewelLabel(){
+   const shoe=s.footwear.value
+   $('#buckle-info').textContent=shoe===3?'鞋后珍珠饰链':shoe?'穿鞋时使用踝带':
+       gem?$('[data-jewel="'+gem+'"]').getAttribute('aria-label'):''
+ }
+ function jewel(v){
+   if(gem!==+v)for(const f of feet)f.rings.reset()
+   gem=+v;s.jewel.value=gem;mark('jewel',gem);jewelLabel();app.wake(.6)
+ }
  function wear(id,cameraFit=true){
     const n=+id
     if(n&&env.playground?.balls.length)env.playground.clear()
     if(n)env.playground?.touchMode(false)
     s.footwear.value=n;mark('wear',n)
     $('#fit-label').textContent=n===3?'包头 · 漆皮粗跟':n?'随脚型适配 · 细高跟':'自由姿态'
-    $('#buckle-info').textContent=n===3?'鞋后珍珠饰链':n?'穿鞋时使用踝带':''
+    jewelLabel()
     for(const b of controls('jewel'))b.disabled=!!n
     if(cameraFit&&![8,10,11,12,13,14,15,16,17,18,19].includes(camera.selected)&&['still','fan','wave','rise','step'].includes(ctrl.mode))go(n||ctrl.mode==='step'?9:0)
     app.wake(1.22)

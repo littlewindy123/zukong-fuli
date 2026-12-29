@@ -5,7 +5,7 @@ const { pathToFileURL } = require('node:url')
 const output = path.resolve(__dirname, '../../outputs/bijou')
 const dir = path.join(output, 'checks')
 const test = process.argv[2] || 'unwind-check'
-const tests = ['unwind-check', 'continuity', 'window-check']
+const tests = ['unwind-check', 'continuity', 'window-check', 'silk-check', 'bailu-check', 'wardrobe-check', 'take-check']
 if (!tests.includes(test)) throw new Error('Choose one of ' + tests.join(', '))
 const tmp = path.join(dir, 'temp')
 fs.mkdirSync(tmp, { recursive: true })

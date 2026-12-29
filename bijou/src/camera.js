@@ -162,16 +162,21 @@ export function gestures(canvas,env,feet,controller,camera,app){
  function pick(x,y){
     const w=innerWidth,h=innerHeight,cam=env.camera
     const choices=[]
-    function test(id,digit,v,r){
+    function test(id,digit,v,r,anchor=v){
        const p=v.clone().project(cam)
        const dx=(p.x+1)*.5*w-x,dy=(1-p.y)*.5*h-y
        const dist=hypot(dx,dy)
-       if(p.z<1&&dist<r)choices.push({id,digit,dist,pos:v,depth:p.z})
+       if(p.z<1&&dist<r)choices.push({id,digit,dist,pos:anchor,depth:p.z})
     }
     const span=camera.view.span
     for(let i=0;i<2;i++){
       const {pickPos,rings,root,ankle}=feet[i]
-      if(rings.container.visible)test(i,-1,rings.end.clone().applyMatrix4(root.matrixWorld),clamp(w*9/span,16,45))
+      if(rings.container.visible&&env.settings.jewel.value&&!env.settings.footwear.value){
+        const end=rings.end.clone().applyMatrix4(root.matrixWorld)
+        test(i,-1,end,clamp(w*9/span,16,45))
+        // A grab on the pendant still moves the chain from its suspension point.
+        for(const grip of rings.grips)test(i,-1,grip.clone().applyMatrix4(root.matrixWorld),clamp(w*6/span,10,36),end)
+      }
       pickPos.forEach((p,j)=>test(i,j,p,clamp(w*(j?6.8:11)/span,11,50)))
       if(app.limbMode()&&!choices.some(c=>c.id===i)){
         for(const t of [0,.22,.43,.61]){
@@ -208,7 +213,7 @@ export function gestures(canvas,env,feet,controller,camera,app){
        if(e.pointerType==='mouse'){
           const choice=pick(e.clientX,e.clientY)
           canvas.style.cursor=choice?(choice.digit<0?'grab':'ns-resize'):'grab'
-          canvas.title=choice?(choice.digit===-2?'拖动脚背调整位置':choice.digit<0?'拖动珍珠坠':'横拖张合，上下拖动调节'+(choice.id===0?'右':'左')+'脚'+['拇趾','二趾','三趾','四趾','小趾'][choice.digit]):''
+          canvas.title=choice?(choice.digit===-2?'拖动脚背调整位置':choice.digit<0?'拖动脚链吊坠':'横拖张合，上下拖动调节'+(choice.id===0?'右':'左')+'脚'+['拇趾','二趾','三趾','四趾','小趾'][choice.digit]):''
        }
        return
     }

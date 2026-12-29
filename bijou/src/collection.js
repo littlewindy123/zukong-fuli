@@ -14,9 +14,9 @@ const light=['power','blur','warm','vein','grain','glow','density']
 function valid(data,tape){
   if(data?.format!=='Forma-Bijou-1')return false
   const d=data.scene
-  if(!indices(d,{selected:2,current:4,stance:3,room:3,material:4,gem:3,finish:7,display:3,shoe:3}))return false
+  if(!indices(d,{selected:2,current:4,stance:3,room:3,material:10,gem:7,finish:7,display:3,shoe:3}))return false
   if([d.selected,d.room,d.material,d.gem,d.finish,d.display,d.shoe].some(n=>n<0))return false
-  if(!['still','wave','fan','step','rise','pair','sole','cross','stride','seated','bloom','glide','fold','lotus','rock','point','custom'].includes(d.mode))return false
+  if(!['still','wave','fan','step','rise','pair','sole','cross','stride','seated','bloom','glide','fold','lotus','rock','point','unwind','custom'].includes(d.mode))return false
   if(!between(d.time,0,1e9)||![.5,1,1.5].includes(d.speed))return false
   if(d.window!==undefined&&typeof d.window!=='boolean')return false
   if(!d.tuning||!light.every(name=>between(d.tuning[name],0,100)))return false
@@ -32,6 +32,7 @@ function valid(data,tape){
     if(!d.hold.sample.every(p=>check(p,fields)&&!p.anchor&&numbers(p.digits,5,-86,86)))return false
     if(!d.hold.sample.every(p=>(p.trace===undefined||between(p.trace,0,1))&&(p.knuckle===undefined||between(p.knuckle,-12,20))&&
        (p.distal===undefined||between(p.distal,-26,24))&&
+       (p.foldRetake===undefined||between(p.foldRetake,0,1))&&
        [0,1,2,3,4].every(i=>p['ray'+i]===undefined||between(p['ray'+i],-12,12))))return false
     if(!d.hold.edit.every(v=>check(v,{...arms,fan:[-19,100],heel:[0,25]})&&numbers(v.digits,5,-80,80)))return false
   }

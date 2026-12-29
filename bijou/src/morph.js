@@ -1,8 +1,14 @@
 import {rayIndex} from './phalanges.js'
 import {relax,sulcus} from './rest-shape.js'
 import {windowForm,settleWeb} from './window-form.js'
+import {bailu,bailuForm,releaseBailu,cupBailu} from './bailu.js'
+import {roundBailu} from './bailu-digits.js'
+import {profileBailu} from './bailu-profile.js'
+import {plateBeds} from './bailu-beds.js'
+import {alignBailu} from './bailu-axis.js'
 import {plantarRebound} from './plantar.js'
 import {bindDigits} from './digit-chain.js'
+import {contactFields,bindContact} from './bailu-contact.js'
 import {initGradient,jointGradient} from './joint-shading.js'
 import * as T from 'three'
 import {V,clamp,min,max,mix,smooth,exp} from './math.js'
@@ -44,14 +50,16 @@ export const lasts=[
   heelWidth:-8,waist:-1,ballFull:7.15,bigToe:7.2,toeGap:2.4,taper:-3},
  {name:'茉莉',width:3,arch:2,crown:1,round:5.5,ankle:-2,calf:-1,lengths:[2.7,2.1,1.3,0,-1.7],
   heelWidth:4,waist:5,ballFull:2,bigToe:3,toeGap:1.3,taper:2.4},
- {...daylightBind,lengths:[2.2,3.38,3.68,3.58,3.73],taper:.7}
+ {...daylightBind,lengths:[2.2,3.38,3.68,3.58,3.73],taper:.7},
+ bailu
 ].map(normalize)
 const descriptions=[
  '自然弧线 · 前后掌均衡','二趾稍长 · 脚背平缓','圆阔前掌 · 趾列平齐','高足弓 · 趾列渐短',
  '参考一 · 窄跟收腰，趾腹圆润','参考二 · 长趾分明，外缘渐收','宽跟厚掌 · 趾列舒展','窄长轮廓 · 二三趾修长',
  '弧形掌垫 · 趾腹饱满','修长趾列 · 中间三趾舒展',
  '窄跟长趾 · 二趾领先，拇趾宽圆','前宽后稳 · 趾列紧凑，外缘内收',
- '窗边 · 柔和脚背，趾列自然渐短'
+ '窗边 · 柔和脚背，趾列自然渐短',
+ '白露 · 小巧窄跟，拇趾稍长，前掌圆润'
 ]
 export function editable(base,side=0){
  const g=new T.BufferGeometry()
@@ -63,6 +71,7 @@ export function editable(base,side=0){
  const nails=base.nails.map(n=>({g:n.g.clone(),j:n.j,center:n.center.clone()}))
  const joints=base.joints.map(v=>v.clone())
  const last={...base,g,nails,joints,shape:structuredClone(lasts[0]),version:0}
+ last.pressure=contactFields(g)
  const B=g.attributes.ids.array,W=g.attributes.ratio.array
  // Precompute the smooth axial and radial falloffs around the MTP and IP joints.
  const masks=Array.from({length:6},()=>new Float32Array(g.attributes.position.count))
@@ -92,7 +101,27 @@ export function editable(base,side=0){
  }
  if(g.attributes.recoil.array instanceof Float32Array)freeSlope()
  const target=new Float64Array(3)
- function cupping(portrait,daylight){
+ // The compact last applies individual toe lengths *after* the shared
+ // window map. Keep just the previous skin scaffold per foot, in double
+ // precision. Nails and joints use the chart directly, never a skin ID.
+ let previousBasis,scaffoldSkin
+ function calibrated(basis){
+    const map=windowForm(basis,daylightBind,masks,side)
+    const key=JSON.stringify(basis),hit=previousBasis===key
+    if(!scaffoldSkin)scaffoldSkin=new Float64Array(src.length)
+    previousBasis=key
+    return (p,x,y,z,id,digit)=>{
+       if(digit>=0)return map(p,x,y,z,id,digit)
+       const i=3*id
+       if(hit){
+          p[0]=scaffoldSkin[i];p[1]=scaffoldSkin[i+1];p[2]=scaffoldSkin[i+2]
+       }else{
+          map(p,x,y,z,id,digit)
+          scaffoldSkin[i]=p[0];scaffoldSkin[i+1]=p[1];scaffoldSkin[i+2]=p[2]
+       }
+    }
+ }
+ function cupping(portrait,daylight,chart){
     const pose=g.attributes.tissuePose,slope=g.attributes.tissueNormal
     pose.copyArray(base.g.attributes.tissuePose.array)
     slope.copyArray(base.g.attributes.tissueNormal.array)
@@ -117,7 +146,7 @@ export function editable(base,side=0){
              }
           }
           if(d[4*i+3]!==3)continue
-          const k=3*i,x=p[k],y=p[k+1],z=p[k+2]
+          const k=3*i,rest=chart||p,x=rest[k],y=rest[k+1],z=rest[k+2]
           const a=z-.22*x+.0073*x*x
           const sole=(1-smooth(3.8,17,y))*smooth(21,34,z)
           const bar=b(a-73.8+.057*x,3.35)*b(x+5,30)
@@ -144,6 +173,7 @@ export function editable(base,side=0){
           d[4*i+1]=clamp(Math.round(d[4*i+1]+40.*(sole*(press+cords)+support+
                   2.14*trough-1.26*ledge-1.43*medial)),1,255)
           d[4*i+2]=clamp(Math.round(d[4*i+2]-43.*sole*(inside+outside+.8*bar)),1,255)
+          if(chart)cupBailu(p,k,d,4*i)
           for(let c=0;c<3;c++)air.array[k+c]+=(d[4*i+c]-128)*.025
        }
        released.computeVertexNormals()
@@ -163,9 +193,15 @@ export function editable(base,side=0){
     const settings=normalize(input)
     const {width,arch,crown,round,ankle,calf,lengths}=settings
     const {heelWidth,waist,ballFull,bigToe,toeGap,taper}=settings
-    const daylight=settings.cast==='daylight'
+    const compact=settings.cast==='bailu'
+    const daylight=settings.cast==='daylight'||compact
     const portrait=settings.cast==='sole2'||daylight
-    const daylightMap=daylight?windowForm(settings,daylightBind,masks,side):null
+    // The compact sculpt has its own smooth length field across the webs.
+    // Start it from the calibrated lengths, even when moving a length slider.
+    const basis=compact?{...settings,lengths:lasts[12].lengths}:settings
+    const scaffold=compact?calibrated(basis):daylight?windowForm(basis,daylightBind,masks,side):null
+    const daylightMap=compact?bailuForm(scaffold,masks,side,settings.lengths,settings):scaffold
+    const chart=daylightMap?.chart
     const toeBase=base.joints,extend=lengths
     const bump=x=>exp(-x*x)
     function F(x,y,z,idx,digit=-1){
@@ -290,9 +326,17 @@ export function editable(base,side=0){
          }
        }
        if(daylight&&id===-1)settleWeb(a.array,p,dst.index.array)
-       a.needsUpdate=true;dst.computeVertexNormals()
+       if(compact&&id===-1){
+          roundBailu(a.array,p,dst.index.array,masks,settings.lengths,side)
+          profileBailu(a.array,masks,settings.lengths,side)
+       }
+       a.needsUpdate=true
+       // plateBeds reads the nail normals and recomputes the skin normals.
+       if(!compact||id!==-1)dst.computeVertexNormals()
     }
     write(g,base.g,-1)
+    for(let j=0;j<nails.length;j++)write(nails[j].g,base.nails[j].g,j)
+    if(compact)plateBeds(last,masks)
     const source=base.g.attributes.recoil.array,dest=g.attributes.recoil
     dest.array.set(source)
     if(ballFull||bigToe||taper){
@@ -310,11 +354,13 @@ export function editable(base,side=0){
     if(portrait&&dest.array instanceof Float32Array){
        // The fan between IV and V leads into a diagonal groove on the
        // outer ball. Release both sides of the groove in free air only.
-       const p=g.attributes.position.array
+       const p=chart||g.attributes.position.array
        for(let j=0;j<n;j++){
-          const X=p[3*j],Y=p[3*j+1],Z=p[3*j+2]
+          const X=p[3*j],Y=chart?g.attributes.position.array[3*j+1]:p[3*j+1],Z=p[3*j+2]
+          // All release fields vanish above the plantar band.
+          if(daylight&&Y>=22&&!dest.array[4*j+3]&&!hang[j])continue
           const groove=X+29.6-.21*(Z-71)
-          const delta=(1-smooth(4,15,Y))*bump((Z-71)/12.8)*(
+          const delta=daylight?0:(1-smooth(4,15,Y))*bump((Z-71)/12.8)*(
              .58*bump((X+36)/6.3)-.61*bump(groove/3.18)+.42*bump((X+23)/5.8))
           if(daylight){
              const edge=smooth(57,94,Z-.16*X+.006*X*X)
@@ -333,7 +379,7 @@ export function editable(base,side=0){
              // underside of the first pad around the distal phalanx in
              // free air so the end doesn't retain a flat, squared ledge.
              if(masks[0][j]>.64&&Y<7.7&&Z>99.){
-                const dz=Z-122.45-(lengths[0]-daylightBind.lengths[0])-(side===1?-.19:.19)
+                const dz=Z-122.45-(basis.lengths[0]-daylightBind.lengths[0])-(side===1?-.19:.19)
                 const ex=(X-24.96-.68*(toeGap-daylightBind.toeGap)+.116*dz)/(14.02+.082*(bigToe-daylightBind.bigToe))
                 const ey=dz/12.93
                 const radius=ex*ex+ey*ey
@@ -342,15 +388,17 @@ export function editable(base,side=0){
                      (1.-smooth(2.4,7.7,Y))*(1.-smooth(.58,.96,radius))
                 dest.array[4*j+3]=mix(dest.array[4*j+3],40*max(0,Y-under),f)
              }
-             dest.array[4*j+3]=plantarRebound(X,Y,Z,dest.array[4*j+3])
+             let rebound=plantarRebound(X,Y,Z,dest.array[4*j+3])
+             if(compact)rebound=releaseBailu(g.attributes.position.array,3*j,rebound,masks,settings.lengths,side)
+             dest.array[4*j+3]=rebound
           }else if(hang[j]||Math.abs(delta)>.0001)dest.array[4*j+3]=max(0,dest.array[4*j+3]+40*(delta+hang[j]))
        }
     }
     if(dest.array instanceof Float32Array)freeSlope()
-    cupping(portrait,daylight)
+    cupping(portrait,daylight,chart)
     dest.needsUpdate=true
     for(let j=0;j<nails.length;j++){
-       const n=nails[j];write(n.g,base.nails[j].g,j)
+       const n=nails[j]
        n.center.fromBufferAttribute(n.g.attributes.position,0)
     }
     for(let j=0;j<joints.length;j++){
@@ -364,8 +412,11 @@ export function editable(base,side=0){
        g.attributes.ids.needsUpdate=g.attributes.ratio.needsUpdate=true
        last.chain=null
        if(daylight)bindDigits(last,daylightMap,windowForm(daylightBind,daylightBind,masks,0))
+       if(compact)alignBailu(last)
        jointGradient(g,daylight)
     }
+    last.sides=compact?bindContact(last,released):null
+    last.pressure.set(0,0)
     last.version++
     last.shape=structuredClone(settings)
  }

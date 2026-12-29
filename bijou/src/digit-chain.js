@@ -135,7 +135,7 @@ function limited(a,lo,hi){
 }
 // Fixed axes are stored in the unposed frame. Composing onto the parent
 // transports the axis *and* the shared endpoint in a single rigid move.
-export function articulate(m,j,q,{lateral,hinge,tip,curl,up,close,held,grip,reach,spread,trail,free,worn}){
+export function articulate(m,j,q,{lateral,hinge,tip,curl,up,close,held,grip,reach,spread,trail,free,worn,compact,rest=0}){
  const k=3+2*j
  const relaxed=1-clamp(grip),lag=smooth(5,66,curl)
  const fold=close*lag*relaxed
@@ -143,9 +143,14 @@ export function articulate(m,j,q,{lateral,hinge,tip,curl,up,close,held,grip,reac
  // metatarsal head. The skin between neighbours is still shared.
  const room=reach*[.84,0,-1.32,-2.85,-3.94][j]+spread*[.054,.132,.087,.29,.132][j]
  const offset=Math.atan2(room,q.length)/rad
- const splay=limited(lateral+offset,-[6,7,12,18,26][j],[21,9,8,6,6][j])
- const roll=-splay*.153+held*[0,.67,1.47,3.5,5.15][j]
- const drive=hinge+(worn?0:.136*curl*relaxed*(1.-close)*free)
+ // A shorter ray reaches the same spread sooner. On the return the
+ // outer pair rolls in before the big toe, keeping the grip compact.
+ const tuck=compact&&!worn?held:0
+ const bias=tuck*[-1.8,-.48,.81,2.35,3.24][j]+(compact&&!worn?free*(1.-close)*smooth(1.,9.,Math.abs(lateral))*[1.52,-.27,.18,.93,3.01][j]:0)
+ const splay=limited(lateral+offset+bias,-[6,7,12,18,26][j],[21,9,8,6,6][j])
+ // The outer pads roll inward as the unloaded toes settle.
+ const roll=rest*[-4.32,1.99,2.58,3.93,1.26][j]-splay*.153+held*[0,.67,1.47,3.5,5.15][j]+tuck*[0,.7,2,4.5,6.5][j]
+ const drive=hinge+(worn?0:.136*curl*relaxed*(1.-close)*free)+tuck*[2.8,1.4,.9,1.78,2.8][j]
  const toeOff=limited(drive,-[40,34,32,30,27][j],[24,25,24,22,20][j])
  m[k].copy(m[2]).multiply(turn(q.base,RY(splay).multiply(flex(toeOff,q.rootAxis)).multiply(RZ(roll))))
  // No hard switch at zero flexion. A toe raised at its base keeps a
@@ -155,12 +160,17 @@ export function articulate(m,j,q,{lateral,hinge,tip,curl,up,close,held,grip,reac
    m[k+1].copy(m[k]).multiply(turn(q.ip,flex(a,q.axis)))
    return
  }
- const balance=(.132+.18*lag)*relaxed
- const load=tip*(1-.15*smooth(0,47,up))
+ // Distribute flexion over each ray. The shorter outside digits
+ // reach their distal bend earlier, keeping the nail seated on the tip.
+ const phase=compact&&!worn?[0,-.022,.008,.039,.062][j]*smooth(3,54,curl):0
+ const balance=(.132+.18*lag+phase)*relaxed
+ const load=tip*(1-.15*smooth(0,47,up))+tuck*[0,2,3,3.8,4.4][j]
  const primary=limited(load*(1-balance)+fold*[0,8.5,8.8,7.9,6.8][j]+
                     held*[0,3.6,3.3,2.3,1.29][j],-6,[0,46,46,43,36][j])
  const terminal=limited(load*balance+fold*[0,12.,11.4,10.1,7.7][j]+
               held*[0,2.5,2.,1.,.6][j],-4,[0,26,26,23,18][j])
- const mid=m[middle(j)].copy(m[k]).multiply(turn(q.ip,flex(primary,q.axis)))
+ const tilted=flex(primary,q.axis)
+ if(rest)tilted.premultiply(RY(rest*[0,1.69,1.31,1.94,0][j]))
+ const mid=m[middle(j)].copy(m[k]).multiply(turn(q.ip,tilted))
  m[k+1].copy(mid).multiply(turn(q.dip,flex(terminal,q.distalAxis)))
 }
