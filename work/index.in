@@ -132,9 +132,24 @@ html[lang=en] #sides button{padding-inline:13px}
  #detail span{display:none}
 }
 
-#lighting{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#lighting button{height:38px;padding:0 5px;border:1px solid var(--line);font-size:12px}
-#lighting button.active{color:var(--accent);border-color:var(--accent);background:#eff9f6;font-weight:600}
+#presetHead{display:flex;gap:5px;justify-content:space-between;align-items:center;margin:-5px 0 10px}
+#presetHead h2{margin:0}
+#study{height:30px;color:var(--accent);font-weight:600;font-size:12px;gap:5px;padding:0 7px}
+#study svg{width:16px;height:16px}
+#study:hover{background:#e5f5f1}
+@media(max-height:490px) and (min-width:460px) and (max-width:630px){
+ #study{font-size:11px;gap:2px;padding:0 3px}
+ #study svg{display:none}
+ #presetHead h2{font-size:12px}
+}
+#clayInfo:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:-5px 0 12px;font-size:12px;color:var(--soft)}
+#clayHint{flex:1 1 160px}
+#restoreDaylight{height:32px;padding:0 9px;background:#e2f4ee;color:var(--accent);font-weight:600}
+#restoreDaylight:hover{background:#cfeee5}
+#pattern{margin-top:13px}
+#pattern,#lighting{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pattern button,#lighting button{height:38px;padding:0 5px;border:1px solid var(--line);font-size:12px}
+#pattern button.active,#lighting button.active{color:var(--accent);border-color:var(--accent);background:#eff9f6;font-weight:600}
 #lighting button:before{content:"";width:12px;height:12px;background:linear-gradient(135deg,#fff9ed,#ddd6c8);border-radius:50%;box-shadow:inset 0 0 0 1px #0d35511a}
 #lighting button:nth-child(2):before{background:linear-gradient(135deg,#678eac,#091426)}
 #lighting button:nth-child(3):before{background:linear-gradient(135deg,#e2e8ed,#9aabba)}

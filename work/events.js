@@ -53,15 +53,16 @@ function frame(now){
  last=now;render()
  if(anim||spin||playing)schedule()
 }
-function setView(i){
+function setView(i,keepFraming=false){
  stop();view=i;select('#views button',i)
  const half=Math.PI/2-.0001
  const [a,e]=[[.82,.625],[0,half],[state.side*half,.045],[-state.side*half,.045],[0,-half]][i]
- transition(az+Math.atan2(Math.sin(a-az),Math.cos(a-az)),e)
+ transition(az+Math.atan2(Math.sin(a-az),Math.cos(a-az)),e,keepFraming)
 }
-function transition(a,e){
+function transition(a,e,keepFraming=false){
+ const framing=keepFraming?[dx,dy,zoom]:[0,0,1]
  const instant=matchMedia('(prefers-reduced-motion:reduce)').matches
- anim={start:performance.now()-(instant?360:0),from:[az,el,dx,dy,zoom,focus],to:[a,e,0,0,1,Number(detail)]}
+ anim={start:performance.now()-(instant?360:0),from:[az,el,dx,dy,zoom,focus],to:[a,e,...framing,Number(detail)]}
  schedule()
 }
 $('#detail').onclick=()=>{
@@ -114,8 +115,34 @@ $('#save').onclick=()=>{
  ct.restore();ct.drawImage(canvas,0,0)
  const a=document.createElement('a');a.download='Forma-'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click()
 }
-setupLanguage(clockUI)
+// Open the same inspection pose as the README without replacing the user's
+// dimensions, proportions or foot selection. Material edits remain undoable.
+function showCurl(onLoad=false){
+ setPlaying(false)
+ stop()
+ time=3.20
+ detail=true
+ stage.classList.add('detail')
+ toggle($('#detail'),true)
+ clockUI()
+ setRig(true)
+ setWire(false)
+ setMode(0)
+ view=0
+ select('#views button',view)
+ az=.82;el=.625;focus=zoom=1;dx=dy=0
+ tab=2
+ panel()
+ const look=()=>{state.scene=1;state.nail=5;state.pattern=2}
+ if(onLoad){look();sync()}else change(look)
+ $('aside').scrollTop=0
+}
+setupLanguage(()=>{clockUI();materialControls()})
 timeline.max=duration*100
 $('.total').textContent=' / '+duration.toFixed(2)
 select('#views button',0);setMode(0);setWire(false);setRig(false);setPlaying(false);clockUI()
-thumbnails();resize();panel();sync();new ResizeObserver(resize).observe(stage)
+thumbnails()
+resize()
+if(new URLSearchParams(location.search).get('study')==='curl')showCurl(true)
+else{panel();sync()}
+new ResizeObserver(resize).observe(stage)

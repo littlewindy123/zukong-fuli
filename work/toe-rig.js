@@ -31,6 +31,15 @@ function jointGuide(foot, count, links) {
     obj.updateMatrix()
     mesh.setMatrixAt(i, obj.matrix)
   }
+  let scale = 1
+  // Keep guides legible on a phone and let fine detail show through at close range.
+  function setScale(chains, mmPerPixel) {
+    const next = Math.min(1.5, Math.max(.22, mmPerPixel * 2.35))
+    if (next !== scale) {
+      scale = next
+      update(chains)
+    }
+  }
   function update(chains) {
     if (!group.visible) return
     let node = 0, edge = 0
@@ -42,10 +51,10 @@ function jointGuide(foot, count, links) {
           const length = axis.length()
           obj.position.lerpVectors(prev, point, .5)
           obj.quaternion.setFromUnitVectors(unit, axis.normalize())
-          place(beams, edge, 1.18, length)
-          place(centers, edge++, .58, length)
+          place(beams, edge, .99 * scale, length)
+          place(centers, edge++, .49 * scale, length)
         }
-        const r = point === points.at(-1) ? 1.54 : 2.18
+        const r = (point === points.at(-1) ? 1.4 : 2.08) * scale
         obj.position.copy(point)
         place(rings, node, r)
         place(dots, node++, r * .59)
@@ -54,7 +63,7 @@ function jointGuide(foot, count, links) {
     }
     for (const mesh of group.children) mesh.instanceMatrix.needsUpdate = true
   }
-  return {group, update}
+  return {group, update, setScale}
 }
 
 // Affine rotation in the sagittal plane. Compose in parent space so bending a
@@ -72,6 +81,7 @@ const pulse = (t, start, peak, end) => smooth(start, peak, t) * (1 - smooth(peak
 
 export function makeToeRig(foot, toes, rest, meta, skinN, pos) {
   const base = new Float32Array(pos.length)
+  const halluxRoot = []
   const chains = toes.map((toe, i) => {
     const stops = i ? [.02, .39, .65, .91] : [.02, .46, .91]
     return {
@@ -92,10 +102,20 @@ export function makeToeRig(foot, toes, rest, meta, skinN, pos) {
     if (q < -.06) continue
     // Ease in later along the flanks, where adjacent toes share the web.
     const flank = smooth(.60, .92, Math.abs(rest[j] / 100 - toe[0]) / toe[3])
-    const a = smooth(.035 + .10 * flank, .31 + .055 * flank, q)
-    const b = smooth(stops[1] - .19, stops[1] + .18, q)
-    const c = i ? smooth(.54, .75, q) : 0
-    vertices.push({j, w0: 1 - a, w1: a - b, w2: b - c, w3: c})
+    const start = .035 + .10 * flank, end = .31 + .055 * flank
+    const a = smooth(start, end, q)
+    // End the dorsal blend just before the cuticle. The plate and its bed
+    // then ride the last bone together, leaving the plantar pad flexible.
+    const height = rest[j + 1] / (100 * toe[4])
+    const bed = smooth(1.10, 1.56, height)
+    // Spread the fifth toe's bend over a wider band on the plantar side.
+    const padSpread = i === 4 ? .06 * smooth(1.10, .55, height) : 0
+    const b = smooth(stops[1] - .19 - padSpread, stops[1] + .18 + padSpread - (i ? 0 : .065 * bed), q)
+    const c = i ? smooth(.54 - .24 * bed, .75 - .16 * bed, q) : 0
+    const v = {j, w0: 1 - a, w1: a - b, w2: b - c, w3: c}
+    vertices.push(v)
+    const wide = i ? a : smooth(start, end + .14 * bed, q)
+    if (wide !== a) halluxRoot.push({v, a, b, wide})
     if (k < skinN) stops.forEach((v, h) => {
       if (Math.abs(q - v) < .052) sections[h].push(j)
     })
@@ -118,6 +138,15 @@ export function makeToeRig(foot, toes, rest, meta, skinN, pos) {
         for (const j of slice) bounds.expandByPoint(point.fromArray(base, j))
         bounds.getCenter(anchors[k])
       })
+    }
+    // A short hallux can fold its dorsal skin on lift. Spread the root
+    // blend as the hinge spacing shrinks relative to the joint height.
+    const [root, hinge] = chains[0].anchors
+    const compact = smooth(.86, 1.07, root.y / (hinge.z - root.z))
+    for (const {v, a, b, wide} of halluxRoot) {
+      const weight = a + (wide - a) * compact
+      v.w0 = 1 - weight
+      v.w1 = weight - b
     }
   }
 
@@ -161,6 +190,7 @@ export function makeToeRig(foot, toes, rest, meta, skinN, pos) {
   return {
     bind,
     pose,
+    setScale(mmPerPixel) { guide.setScale(chains, mmPerPixel) },
     show(on) { guide.group.visible = on; guide.update(chains) }
   }
 }

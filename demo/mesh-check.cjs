@@ -1,5 +1,5 @@
 // Optional offline WebGL check. Requires Chrome, playwright-core, three and three-mesh-bvh.
-// Usage: node demo/mesh-check.cjs demo/forma.html [--stress] [--mixed]
+// Usage: node demo/mesh-check.cjs demo/forma.html [--stress] [--mixed] [--corners]
 const { chromium } = require('playwright-core')
 const { BufferGeometry, BufferAttribute, Line3, Matrix4 } = require('three')
 const { MeshBVH } = require('three-mesh-bvh')
@@ -45,8 +45,10 @@ function capture({ tick, controls, first }) {
     if (Number(el.value) !== value) throw new Error('Unexpected range for ' + id)
   }
   for (const [id, value] of Object.entries(controls)) {
-    const tab = id === 'preset' || id === 'length' ? 0 : 1
-    document.querySelectorAll('.tabs button')[tab].click()
+    const tab = ['preset', 'length', 'width'].includes(id) ? 0 :
+      ['footFat', 'ballPadding'].includes(id) ? 2 : 1
+    const button = document.querySelectorAll('.tabs button')[tab]
+    if (!button.classList.contains('active')) button.click()
     if (id === 'preset') document.querySelectorAll('.preset')[value].click()
     else input(id, value)
   }
@@ -95,6 +97,56 @@ function buildProbe(p, index) {
   }
 }
 
+// The five nail plates share the skin's position buffer, but each has a
+// separate square UV grid. Compare edge lengths with the same shape at rest.
+// A local bend in the nail can be hidden by a stable overall bounding box.
+function nailEdges(pos, first) {
+  const perNail = (pos.length / 3 - first) / 5
+  const edge = Math.sqrt(perNail)
+  assert.ok(Number.isInteger(edge) && edge > 1, 'Unexpected nail topology')
+  const result = new Float64Array(10 * edge * (edge - 1))
+  let n = 0
+  function measure(i, j) {
+    result[n++] = Math.hypot(pos[i] - pos[j], pos[i + 1] - pos[j + 1], pos[i + 2] - pos[j + 2])
+  }
+  for (let k = 0; k < 5 * perNail; k++) {
+    const i = (first + k) * 3
+    if (k % edge) measure(i, i - 3)
+    if (k % perNail >= edge) measure(i, i - 3 * edge)
+  }
+  assert.equal(n, result.length)
+  return result
+}
+
+// All 32 ways to combine the five individual toe-length limits. The Gray
+// code changes one slider at a time so a run also checks incremental edits.
+function cornerCases() {
+  const cases = []
+  const keys = ['bigtoeLength', 'indextoeLength', 'middletoeLength', 'ringtoeLength', 'littletoeLength']
+  for (const [name, length, width, fullness, gap, padding] of [
+    ['short', 210, 96, 0, 0, 0],
+    ['tight', 210, 78, 15, -75, 100],
+    ['narrow', 210, 78, -15, -75, -100],
+    ['standard', 245, 96, 0, 0, 0]
+  ]) {
+    let previous = 0
+    for (let i = 0; i < 32; i++) {
+      const bits = i ^ (i >> 1)
+      const controls = i ? {} : {
+        length, width, toesLength: 0, toesFullness: fullness, toeGapScale: gap,
+        footFat: padding, ballPadding: padding
+      }
+      keys.forEach((key, k) => {
+        const bit = 1 << k
+        if (!i || ((bits ^ previous) & bit)) controls[key] = bits & bit ? -22 : 24
+      })
+      previous = bits
+      cases.push([name + '/' + bits.toString(2).padStart(5, '0'), controls, [0, 104, 115, 302, 322]])
+    }
+  }
+  return cases
+}
+
 async function main() {
   const file = resolve(process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'demo/forma.html')
   const browser = await chromium.launch({
@@ -135,19 +187,48 @@ async function main() {
         ['long/opposite', { ...opposite, toesFullness: 0, toeGapScale: 0 }, mixed],
         ['short/opposite', { length: 210 }, mixed],
         ['full/opposite', { toesFullness: 15 }, mixed],
-        ['closed/opposite', { toeGapScale: -75 }, mixed]
+        ['closed/opposite', { toeGapScale: -75 }, mixed],
+        // One control at a time can hit a fold missed by all-limit combinations.
+        ['short/hallux', {
+          preset: 0, length: 210, toesLength: 0, toesFullness: 0, toeGapScale: 0, bigtoeLength: -22
+        }, [0, 104, 115, 124]],
+        ['slim/outer-web', {
+          preset: 0, length: 245, toesFullness: -15, toeGapScale: -75, ringtoeLength: 24, littletoeLength: -9
+        }, [0, 104, 115, 304]],
+        ['slim/uneven', {
+          length: 210, width: 78, ballPadding: 3, toesLength: 15, toesFullness: -11,
+          bigtoeLength: 24, indextoeLength: -22, middletoeLength: -22, ringtoeLength: 11, littletoeLength: -22
+        }, [0, 104, 115, 304]],
+        ['full/uneven', {
+          length: 285, width: 89, footFat: 100, ballPadding: -100, toesLength: 14, toesFullness: 15,
+          bigtoeLength: -22, indextoeLength: 24, middletoeLength: -22, ringtoeLength: 0, littletoeLength: 0
+        }, [0, 104, 115, 304]],
+        ['tight/outer-pad', {
+          length: 210, width: 78, ballPadding: 100, toesLength: 0,
+          bigtoeLength: 24, middletoeLength: 24, ringtoeLength: 24, littletoeLength: -22
+        }, [0, 302, 322]]
       )
     }
+    if (process.argv.includes('--corners')) cases.push(...cornerCases())
     function decode(data, Type) {
       const bytes = Buffer.from(data, 'base64')
       return new Type(bytes.buffer, bytes.byteOffset, bytes.byteLength / Type.BYTES_PER_ELEMENT)
     }
-    let probe, failures = 0, count = 0
+    let probe, firstNail, rest, failures = 0, count = 0, strain = 0
     for (const [name, controls, samples = ticks] of cases) for (const tick of samples) {
       count++
       const data = await page.evaluate(capture, { tick, controls: tick ? {} : controls, first: !probe })
       const pos = decode(data.position, Float32Array)
-      if (!probe) probe = buildProbe(pos, decode(data.index, Uint16Array))
+      if (!probe) {
+        const skin = decode(data.index, Uint16Array)
+        firstNail = skin.reduce((max, x) => Math.max(max, x), 0) + 1
+        probe = buildProbe(pos, skin)
+      }
+      const lengths = nailEdges(pos, firstNail)
+      if (!tick) rest = lengths
+      for (let k = 0; k < lengths.length; k++) {
+        strain = Math.max(strain, Math.abs(lengths[k] / rest[k] - 1))
+      }
       const { hits, maxCut } = probe(pos)
       if (hits) {
         failures++
@@ -155,6 +236,8 @@ async function main() {
       }
     }
     console.log(count, 'poses checked,', failures, 'with self-intersections')
+    console.log('Largest change in nail edge length:', (strain * 100).toFixed(5) + '%')
+    assert.ok(strain < .001, 'Nail edge changed by at least 0.1% during flexion')
     if (failures) process.exitCode = 1
   } finally {
     await browser.close()

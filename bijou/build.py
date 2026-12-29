@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parent
 LIB = Path(os.environ.get("BIJOU_VENDOR") or ROOT.parent / "work").resolve()
@@ -26,7 +27,7 @@ def icon(match):
 
 
 def bundle():
-    compiler = LIB / "esbuild/esbuild.exe"
+    compiler = LIB / ("esbuild/bin/esbuild" if sys.platform == "linux" else "esbuild/esbuild.exe")
     if not compiler.is_file():
         raise SystemExit("Run python prepare.py from the repository root first.")
     options = [

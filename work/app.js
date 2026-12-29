@@ -3,6 +3,7 @@ import {footPadding,footProportions} from './upstream/src/extremities/foot-shape
 import {addFootShapeControls,gapFactor} from './upstream/src/extremities/foot-shape-controls.js'
 import {smooth,clamp,normals} from './upstream/src/math/mesh.js'
 import toes from './toes.json'
+import {makeNailFinish} from './nail-finish.js'
 import {setupLanguage,translate,t} from './labels.js'
 import {makeToeRig,duration} from './toe-rig.js'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
@@ -24,6 +25,7 @@ geom.setIndex(new T.BufferAttribute(indices,1))
 const nailStart=indices.findIndex(i=>i>=skinN)
 geom.addGroup(0,nailStart,0);geom.addGroup(nailStart,indices.length-nailStart,1)
 const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.71}),plate=new T.MeshPhysicalMaterial({roughness:.27,clearcoat:.45,clearcoatRoughness:.2})
+const paint=makeNailFinish(geom,plate,skinN,toes.length)
 const foot=new T.Mesh(geom,[skin,plate]);foot.frustumCulled=false
 scene.add(foot)
 const rig=makeToeRig(foot,toes,rest,meta,skinN,pos)
@@ -70,13 +72,13 @@ function lightScene(){
  fillLight.intensity=dusk?1.1:1.55
  rimLight.color.set(dusk?0x9ae1ff:0xeaf1ff)
  rimLight.intensity=dusk?2.1:.45
- plate.color.set(clay?0xb9c6ce:nails[state.nail])
+ paint(clay?0:state.pattern,clay?'#b9c6ce':nails[state.nail])
  plate.roughness=clay?.78:.55-.0046*state.finish
  plate.clearcoat=clay?0:state.finish/100
  skin.roughness=clay?.86:.87-.0028*state.finish
  shadow.material.color.set(dusk?0x01040b:0x402921)
 }
-const initial={scene:0,length:245,width:96,arch:0,rise:0,anklePadding:0,heelPadding:0,side:1,footFat:0,ballPadding:0,skin:1,nail:0,finish:40,toesLength:0,toesFullness:0,toesPulp:0,toeGapScale:0,toeGap12:0,toeGap23:0,toeGap34:0,toeGap45:0}
+const initial={scene:0,pattern:0,length:245,width:96,arch:0,rise:0,anklePadding:0,heelPadding:0,side:1,footFat:0,ballPadding:0,skin:1,nail:0,finish:40,toesLength:0,toesFullness:0,toesPulp:0,toeGapScale:0,toeGap12:0,toeGap23:0,toeGap34:0,toeGap45:0}
 for(let toe of names)for(let id of ['Length','Width','Depth','PulpWidth','Pad'])initial[toe+id]=0
 const shapes=[[0,0,0,0,0],[-8,22,8,3,0],[-5,4,23,17,7]]
 const colors=['#f2dfcb','#e9bead','#d69576','#b67653','#885139','#593a32']
@@ -104,15 +106,19 @@ function deform(){
   if(i>=0){
    const [a,b,e,w,r,joint]=toes[i],id=names[i],q=clamp((z-joint)/(e-joint),0,1),center=a+(b-a)*q
    let effect=smooth(joint-1,joint+17,z)
-   let gap=gapFactor(c,Math.min(3,i))-1;if(gap<0)gap*=close
+   let gap=gapFactor(c,Math.min(3,i))-1
+   // Preserve the shared web near the outer three roots when closing gaps.
+   if(gap<0)gap*=close*(i>=2?smooth(.08,.38,q):1)
    const dilation=c[id+'Width']*.01
+   Z+=Math.max(0,z-joint)*c[id+'Length']*.01*smooth(0,.31,q)
    // Widen across the entire ball first. Independent horizontal translations
    // can fold a shared web, especially between the fourth and fifth digits.
    const sweep=202+.2*x-.004*x*x
-   X+=(x+4)*dilation*smooth(-3,18,z-sweep)
+   // On thin shapes, narrow neighbouring toes at the same resized depth.
+   // Otherwise a short fifth toe moves inward ahead of a long fourth toe.
+   X+=(x+4)*dilation*smooth(-3,18,(dilation<0?Z:z)-sweep)
    X+=effect*((x-center)*c[id+'PulpWidth']*.006*smooth(.4,.8,q)+(1.55-i)*gap*(.68+2.2*q))
    Y+=effect*((y-r*.12)*c[id+'Depth']*.01+c[id+'Pad']*smooth(.5,.84,q))
-   Z+=Math.max(0,z-joint)*c[id+'Length']*.01*smooth(0,.31,q)
   }
   X*=1+(c.width/96-1)*(.24+.76*smooth(36,161,z))
   pos[j]=X;pos[j+1]=Math.max(0,Y);pos[j+2]=Z
@@ -200,6 +206,7 @@ function render(){
    center+(15-center)*focus,focus*state.length*.388)
  grid.material.opacity=.21*smooth(.04,.48,el);grid.visible=el>.04
  shadow.visible=el>0;shadow.material.opacity=smooth(0,.12,el)
+ if(showJoints)rig.setScale(2*r/width)
  renderer.render(scene,cam);compass()
 }
 function resize(){
@@ -222,17 +229,31 @@ const groupA=[['length',210,285,'mm'],['width',78,116,'mm'],['arch',-80,100],['r
 const groupB=[['toesLength'],['toesFullness'],['toeGapScale'],...names.map(name=>[name+'Length',-22,24])]
 const groupC=[['finish',0,100],['footFat'],['heelPadding'],['ballPadding']]
 function ranges(group){return group.map(([key,lo,hi,unit='%'])=>`<div class="param"><div class="row"><label for="${key}" data-text="${key}"></label><output for="${key}"></output></div><input id="${key}" type="range" min="${lo??native[key][0]}" max="${hi??native[key][1]}" value="${state[key]}" data-unit="${unit}"></div>`).join('')}
-function swatches(id,arr){return '<h2 data-text="'+id+'"></h2><div class="colors">'+arr.map((color,i)=>`<button class="swatch" data-prop="${id}" data-index="${i}" style="--c:${color}" data-label="${id}"></button>`).join('')+'</div>'}
+function swatches(id,arr){
+ const daylight=tab===0?'<button id="restoreDaylight" data-text="restoreDaylight"></button>':''
+ const note=id==='skin'?'<div id="clayInfo" hidden><span id="clayHint" data-text="clayHint"></span>'+daylight+'</div>':''
+ const buttons=arr.map((color,i)=>`<button class="swatch" data-prop="${id}" data-index="${i}" style="--c:${color}" data-label="${id}"></button>`)
+ return '<h2 data-text="'+id+'"></h2>'+note+'<div class="colors">'+buttons.join('')+'</div>'
+}
 function select(s,i){all(s).forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',j===i)})}
 const rule='<div class="rule"></div>'
 function panel(){
  select('.tabs button',tab)
- const presets='<h2 data-text="presets"></h2><div id="presets">'+['egyptian','greek','roman'].map((key,i)=>`<button class="preset"><b><img alt="" src="${previews[i]}"></b>@check@<span data-text="${key}"></span></button>`).join('')+'</div>'
+ const presets=`<div id="presetHead"><h2 data-text="presets"></h2><button id="study">@focus-auto@ <span data-text="study"></span></button></div><div id="presets">`+['egyptian','greek','roman'].map((key,i)=>`<button class="preset"><b><img alt="" src="${previews[i]}"></b>@check@<span data-text="${key}"></span></button>`).join('')+'</div>'
  const surface=swatches('skin',colors)
+ const design='<div id="pattern" role="group" data-label="pattern">'+['solid','french','moon'].map(key=>'<button data-text="'+key+'"></button>').join('')+'</div>'
  const studio='<h2 data-text="lighting"></h2><div id="lighting">'+['daylight','midnight','clay'].map(key=>'<button data-text="'+key+'"></button>').join('')+'</div>'
- $('#panel').innerHTML=[presets+rule+ranges(groupA)+rule+surface,'<h2 data-text="proportions"></h2>'+ranges(groupB.slice(0,3))+rule+'<h2 data-text="individual"></h2>'+ranges(groupB.slice(3)),studio+rule+surface+rule+swatches('nail',nails)+rule+ranges(groupC)][tab]
+ $('#panel').innerHTML=[presets+rule+ranges(groupA)+rule+surface,'<h2 data-text="proportions"></h2>'+ranges(groupB.slice(0,3))+rule+'<h2 data-text="individual"></h2>'+ranges(groupB.slice(3)),studio+rule+surface+rule+swatches('nail',nails)+design+rule+ranges(groupC)][tab]
  translate($('#panel'))
+ const study=$('#study')
+ if(study)study.onclick=()=>{showCurl();$('#timeline').focus({preventScroll:true})}
+ const daylight=$('#restoreDaylight')
+ if(daylight)daylight.onclick=()=>{
+  change(()=>state.scene=0)
+  $('.swatch.active').focus()
+ }
  all('.preset').forEach((b,i)=>b.onclick=()=>change(()=>applyShape(i)))
+ all('#pattern button').forEach((b,i)=>b.onclick=()=>change(()=>state.pattern=i))
  all('#lighting button').forEach((b,i)=>b.onclick=()=>change(()=>state.scene=i))
  all('.swatch').forEach(b=>b.onclick=()=>change(()=>state[b.dataset.prop]=+b.dataset.index))
  all('#panel input').forEach(input=>{
@@ -240,22 +261,36 @@ function panel(){
   input.onchange=finish
  })
 }
-function sync(){
+function materialControls(){
+ const note=$('#clayInfo')
+ if(!note)return
+ const clay=state.scene===2
+ note.hidden=!clay
+ for(const el of all('.swatch,#finish,#pattern button')){
+  el.disabled=clay
+  if(clay){
+   el.title=t('clayHint')
+   el.setAttribute('aria-describedby','clayHint')
+  }else{
+   el.removeAttribute('aria-describedby')
+   if(el.tagName==='BUTTON')el.title=el.getAttribute('aria-label')
+   else el.removeAttribute('title')
+  }
+ }
+}
+function sync(previous=state){
  select('#sides button',state.side===1?1:0)
  select('#lighting button',state.scene)
- const clay=state.scene===2
- for(const el of all('.swatch,#finish')){
-  el.disabled=clay
-  if(clay)el.title=t('clayHint')
-  else if(el.classList.contains('swatch'))el.title=el.getAttribute('aria-label')
-  else el.removeAttribute('title')
- }
+ select('#pattern button',state.pattern)
+ materialControls()
  select('.preset',shapes.findIndex(s=>names.every((name,i)=>state[name+'Length']===s[i])))
  for(let b of all('.swatch')){let ok=state[b.dataset.prop]===+b.dataset.index;b.classList.toggle('active',ok);b.setAttribute('aria-pressed',ok)}
  for(let r of all('#panel input')){
   const v=state[r.id];r.value=v;r.style.setProperty('--v',100*(v-r.min)/(r.max-r.min)+'%')
   r.previousElementSibling.lastElementChild.innerHTML=v+'<small>'+r.dataset.unit+'</small>'
  }
+ // The anatomical side follows the selected foot even during undo and redo.
+ if(previous.side!==state.side&&(view===2||view===3))setView(view,true)
  deform();render();historyUI()
 }
 function historyUI(){$('#undo').disabled=!past.length;$('#redo').disabled=!future.length}
@@ -264,18 +299,23 @@ function push(before){
  historyUI()
 }
 function finish(){if(dragStart){push(dragStart);dragStart=null}}
-function change(f){finish();let before={...state};f();push(before);sync()}
-function recall(a,b){finish();if(a.length){b.push(state);state=a.pop();sync()}}
+function change(f){finish();const before={...state};f();push(before);sync(before)}
+function recall(a,b){
+ finish()
+ if(!a.length)return
+ const before=state
+ b.push(before);state=a.pop();sync(before)
+}
 $('#undo').onclick=()=>recall(past,future)
 $('#redo').onclick=()=>recall(future,past)
 $('#clear').onclick=()=>change(()=>{
  for(let [key] of [groupA,groupB,groupC][tab])state[key]=initial[key]
  if(tab===0){applyShape(0);state.skin=initial.skin}
- if(tab===2){state.nail=0;state.skin=initial.skin;state.scene=0}
+ if(tab===2){state.nail=0;state.skin=initial.skin;state.scene=0;state.pattern=0}
 })
 $('#reset').onclick=()=>{
  setPlaying(false);time=0;stage.classList.remove('detail');detail=false;toggle($('#detail'),false);clockUI();setRig(false);setWire(false)
  change(()=>state={...initial});setView(0);setMode(0)
 }
 all('.tabs button').forEach((b,i)=>b.onclick=()=>{tab=i;panel();sync()})
-all('#sides button').forEach((b,i)=>b.onclick=()=>{change(()=>state.side=i?1:-1);if(view===2||view===3)setView(view)})
+all('#sides button').forEach((b,i)=>b.onclick=()=>change(()=>state.side=i?1:-1))
