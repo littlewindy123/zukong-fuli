@@ -86,7 +86,7 @@ Day 2 短片以同一机位、同一袜款和相同动作时间对照两个历�
 
 ## 不带模型检查源码
 
-从仓库根目录运行。沿用项目的 Windows x64、Git 和 Python 3.12 以上环境。根目录的准备脚本固定了依赖版本。
+从仓库根目录运行。构建支持 Windows 和 Linux 的 x86-64 环境，需要 Git 和 Python 3.12 或更新版本。根目录的准备脚本固定了依赖版本。
 
 ```powershell
 python prepare.py
@@ -106,6 +106,21 @@ python bijou/build.py
 输出到 `outputs/bijou/index.html`。在支持 WebGL 2 的浏览器里打开并在地址结尾加 `#window-unwind`，即可进入初晴的「轻展回勾」。切换至「双足开合」可以复查 Day 2 的动作。
 
 ## 复测
+
+### V6 回归样本
+
+下表记录了本地构建使用 [`2c1e2d9`](https://github.com/littlewindy123/zukong-fuli/commit/2c1e2d9d4fccb76b3c3a86f94fce85efaaa09bba) 的模型与动作代码时得到的结果。距离单位为模型空间的毫米。下方命令可复测相同的动作与参数。
+
+| 检查 | 样本 | 结果 |
+| --- | --- | --- |
+| 白露前掌 | 42 组姿势与 9 组手调，双足 | 102 只前掌未检出自交，双脚间未检出相交 |
+| 录制回放 | 卷趾切回静止，检查十片趾甲 | 中心位置最大偏差 0.0213 mm，检查阈值 0.08 mm |
+| 初晴烟灰薄袜 | 双足开合和轻展回勾，60 Hz | 912 帧中未检出袜面与身体、双袜或双腿之间的穿插 |
+| 白露雾蓝菱格及两款渔网 | 每款 1 个静止姿势、4 个动作和 3 个过渡，3 Hz | 合计 279 个采样时刻未检出上述穿插 |
+
+袜面样本没有启用袜面自交检查。检测覆盖选定的姿势与采样时刻，无法排除其他组合、连续帧之间或材质纹理上的问题。公开仓库的 [GitHub Actions](https://github.com/littlewindy123/zukong-fuli/actions/workflows/demo.yml) 单独检查程序化工作室和成片回放。
+
+### 运行方法
 
 使用 Node.js 和 Playwright，在仓库根目录运行。已安装 Chrome 时可以设置 `CHROME` 为浏览器可执行文件路径，或者使用 Playwright 的 Chromium。
 

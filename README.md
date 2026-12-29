@@ -8,15 +8,15 @@
 </p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4"><strong>技术短片</strong></a> ·
-  <a href="https://github.com/littlewindy123/zukong-fuli/raw/refs/heads/main/demo/forma.html"><strong>离线工作室</strong></a> ·
-  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip">项目 ZIP</a> ·
+  <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4"><strong>短片</strong></a> ·
+  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip"><strong>回放 ZIP</strong></a> ·
+  <a href="demo/forma.html">工作室 HTML</a> ·
   <a href="README.en.md">English</a>
 </p>
 
 # Forma · 三维足部建模与动画
 
-脚趾放松时为什么看着还在用力？我们把五趾拆开看，逐个转到正面和侧面，再把它们放回同一段动作。**白露 V6** 调整了每根趾的轴线、关节弯曲和相邻接触。上方两幅画面共用同一套动作数据，左边看表面，右边看关节。
+在 **白露 V6** 中同步查看表面和关节，拖动分界线就能对照同一帧。想自己调趾长、换材质、转到足底看动作，打开**三维工作室**，从三款程序化脚型中选一款。
 
 ## 从这里开始
 
@@ -24,11 +24,11 @@
 - **对照关节。** 解压[项目 ZIP](https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip)，打开 `demo/index.html`。选「叠加」并拖动白线，或用方向键逐帧看。
 - **调整模型。** 在 [forma.html](demo/forma.html) 文件页点 **Download raw file**，用支持 WebGL 2 的浏览器打开。单个文件即可离线使用。
 
-工作室提供三种程序化预设。影片使用 **Bijou** 的白露模型。仓库包含白露的造型与动画代码，原始人体网格、贴图和参考影像保留在本地。
+影片使用 **Bijou** 的白露模型。仓库包含白露的造型与动画代码，原始人体网格、贴图和参考影像保留在本地。
 
 ## 试一次回勾
 
-在工作室按 `G` 聚焦足趾，打开「关节示意」，把时间从 **1.15 秒** 拖到 **3.20 秒**。再切到「足底」或「白模」，试着调短第二趾，观察关节位置和轮廓如何一起变化。
+打开工作室，点 **整体 → 回勾示例**，就能看到下图的 **3.20 秒**。选 **足趾 → 第二趾长度**，试着把它调短一些，再切到 **足底**，把时间拖回 **1.15 秒**。观察关节的位置和足趾轮廓如何一起变化。
 
 [![公开三维工作室，暮蓝灯光下的前掌近景与五趾关节示意](demo/studio.jpg)](demo/README.md)
 
@@ -36,7 +36,9 @@
 
 ## V6 改了什么
 
-- **放松与回勾分开调。** 减轻放松时的侧偏，让每根趾按自己的节奏弯曲。甲片与甲床共用局部坐标。[趾形](bijou/src/bailu-digits.js) · [甲床](bijou/src/bailu-beds.js)
+脚趾放松时为什么看着还在用力？我们把五趾拆开看，逐个转到正面和侧面，再把它们放回同一段动作。观察时，我们重点看放松、接触和回放。
+
+- **放松与回勾分开调。** 减轻放松时的侧偏，让每根趾按自己的节奏弯曲。让甲片与甲床共用局部坐标。[趾形](bijou/src/bailu-digits.js) · [甲床](bijou/src/bailu-beds.js)
 - **贴合时给相邻趾留空间。** 中间三趾靠近时，接触侧略微压平。展开后释放这部分形变。袜尖则跟随前掌和软组织一起变化。[接触形变](bijou/src/bailu-contact.js) · [袜面](bijou/src/silk.js)
 - **录制后还能对上原动作。** 保存卷趾的混合权重，回放时对照十片趾甲的位置。旧格式仍可读取。[录制回放](bijou/src/take.js) · [误差检查](bijou/tests/take-check.cjs)
 

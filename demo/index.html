@@ -99,9 +99,12 @@ footer span{color:var(--sub);letter-spacing:.12em;font:12px Consolas,monospace}
  #rate{font-size:12px;min-width:54px}#time{font-size:12px}#seek{grid-area:1/1/2/4;width:100%}
  .meta{font-size:13px;margin:16px 0 20px}.tools a{font-size:13px}footer span{font-size:10px}
 }
+@media(max-width:620px) and (orientation:portrait){
+ .overlay #stage{width:100%;max-height:max(165px,calc(100dvh - 268px))}
+}
 @media(max-width:370px){.wrap{width:calc(100vw - 22px)}#time .length{display:none}.segment button{padding:0 7px}.copy p{display:none}.tools{gap:12px}.tools a{font-size:12px}nav a{padding:7px}}
 @media (orientation:landscape) and (max-height:590px) and (min-width:360px){
- .wrap{width:min(94vw,max(352px,calc((100dvh - 140px) * 2.12)))}
+ .wrap{width:min(94vw,max(296px,calc((100dvh - 140px) * 2.12)))}
  header{height:43px}.name{font-size:19px;gap:7px}.name svg{width:23px}
  nav{gap:9px}nav a,nav button{font-size:12px}nav a{padding:5px 11px}
  .row{padding:6px 0}.copy h1{font-size:21px}.copy p{display:none}
@@ -117,6 +120,7 @@ footer span{color:var(--sub);letter-spacing:.12em;font:12px Consolas,monospace}
  #seek{width:auto}#time{font-size:11px}#rate{min-width:46px;font-size:12px;min-height:27px}
  .meta{font-size:12px;margin:14px 0;gap:9px}
 }
+@media (orientation:landscape) and (max-height:305px){#time .length{display:none}}
 </style>
 </head>
 <body>

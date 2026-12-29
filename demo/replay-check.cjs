@@ -28,9 +28,13 @@ async function drag(page, selector, fraction) {
   const { x, y, width, height } = await range.boundingBox()
   await page.mouse.move(x + width / 2, y + height / 2)
   await page.mouse.down()
-  await page.mouse.move(x + width * fraction, y + height / 2, { steps: 5 })
+  // The centre of a range thumb moves inside the track, not edge to edge.
+  const thumb = selector === '#seek' ? 14 : 0
+  await page.mouse.move(x + thumb / 2 + (width - thumb) * fraction, y + height / 2, { steps: 5 })
   await page.mouse.up()
-  assert.ok(Math.abs(await range.evaluate(el => el.valueAsNumber / el.max) - fraction) < .04)
+  const result = await range.evaluate(el => el.valueAsNumber / el.max)
+  assert.ok(Math.abs(result - fraction) < .04, selector + ' at ' + page.viewportSize().width +
+    'px: expected ' + fraction + ', got ' + result + ' on ' + width + 'px track')
 }
 
 async function checkLayout(page, overlay) {
@@ -182,7 +186,7 @@ async function main() {
     args: ['--disable-background-networking']
   })
   try {
-    for (const [width, height] of [[1200, 800], [375, 812], [432, 320], [568, 320], [844, 390]]) {
+    for (const [width, height] of [[1200, 800], [375, 812], [412, 590], [432, 320], [640, 280], [568, 320], [844, 390]]) {
       const mobile = width < 1000
       const url = file + (mobile ? '?lang=en' : '?lang=zh')
       const page = await browser.newPage({ offline: true, viewport: { width, height },

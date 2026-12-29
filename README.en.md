@@ -9,14 +9,14 @@
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4"><strong>Film</strong></a> ·
-  <a href="https://github.com/littlewindy123/zukong-fuli/raw/refs/heads/main/demo/forma.html"><strong>3D studio</strong></a> ·
-  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip">Project ZIP</a> ·
-  <a href="README.md">简体中文</a>
+  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip"><strong>Replay ZIP</strong></a> ·
+  <a href="demo/forma.html">Studio HTML</a> ·
+  <a href="README.md">中文</a>
 </p>
 
 # Forma · Foot modeling and animation
 
-Why did the toes still look tense at rest? We inspected each toe in isolation, rotated it through front and side views, then played the same motion with all five together. **Bailu V6** adjusts the resting axes, joint bends and contact between adjacent toes. The two views above share the same motion data.
+Watch the surface and rig move in sync in the **Bailu V6 replay**. To change toe lengths, try different materials or inspect the sole from any angle, open the **3D studio** and edit one of three procedural presets.
 
 ## Start here
 
@@ -24,17 +24,19 @@ Why did the toes still look tense at rest? We inspected each toe in isolation, r
 - **Compare both views.** Extract the [project ZIP](https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip) and open `demo/index.html`. Choose **Overlay** and drag the divider, step through frames or slow playback to quarter speed.
 - **Edit a model.** Save [forma.html](demo/forma.html) using **Download raw file**. Open it in a WebGL 2 browser and select **EN**. The single file runs offline.
 
-The studio comes with three procedural presets. The film uses **Bijou**, a separate rig with the Bailu shape. This repository includes the shaping and animation code. The source body mesh, skin textures and reference footage stay private.
+The film uses the Bailu model in **Bijou**. This repository includes the shaping and animation code. The source body mesh, skin textures and reference footage stay private.
 
 ## Inspect a curl
 
-Press `G` to frame the toes and turn on **Joints**. Scrub from **1.15 s** to **3.20 s**, then switch to **Sole** or choose **Appearance → Clay**. Shorten the second toe to see its pivots move with the mesh.
+In the studio, choose **Foot → Curl study** to load the view below at **3.20 s**. Try **Toes → Second toe length**, shorten it a little, then choose **Sole** and scrub back to **1.15 s**. Watch the pivots move with the mesh.
 
-[![The public 3D studio with the forefoot in focus, joint guides enabled and Dusk lighting selected](demo/studio.jpg)](demo/README.md)
+[![The public 3D studio with the forefoot in focus, joint guides enabled and Dusk lighting selected](demo/studio-en.jpg)](demo/README.md)
 
 [Mesh generator](work/model.py) · [Toe rig](work/toe-rig.js) · [Offline tests](demo/smoke.cjs) · [Controls and build guide in Chinese](demo/README.md)
 
 ## What changed in V6
+
+Why did the toes still look tense at rest? We inspected each toe in isolation, rotated it through front and side views, then played the same motion with all five together.
 
 - **Rest and curl.** Each toe has its own resting axis and bend profile. Nail plates share a coordinate system with their beds. [Digit profiles](bijou/src/bailu-digits.js) · [Nail beds](bijou/src/bailu-beds.js)
 - **Contact.** The middle toes flatten slightly where they touch, then recover as they spread. The sock follows the moving pads and bridges the gaps. [Pad deformation](bijou/src/bailu-contact.js) · [Fabric](bijou/src/silk.js)
@@ -44,7 +46,7 @@ Bijou supports 14 shapes, 16 built-in motions, 10 hosiery options and seven ankl
 
 ## Build and test
 
-The checked-in demos need no build tools. To rebuild the procedural studio, use Windows x64, Git and Python 3.12 or newer.
+The checked-in demos need no build tools. To rebuild the procedural studio, use Windows or Linux on x86-64, Git and Python 3.12 or newer.
 
 ```powershell
 python -m venv .venv
@@ -52,6 +54,8 @@ python -m venv .venv
 .venv\Scripts\python.exe prepare.py --build
 .venv\Scripts\python.exe bijou/build.py --check
 ```
+
+On Linux, create the environment with `python3 -m venv .venv` and substitute `.venv/bin/python` for `.venv\Scripts\python.exe` in the remaining commands.
 
 The build writes `outputs/forma.html`. The last command checks the Bijou bundle, template, icons and asset slots without loading a private model.
 
@@ -64,7 +68,7 @@ node demo/replay-check.cjs
 node demo/mesh-check.cjs demo/forma.html --stress --mixed
 ```
 
-The last command samples 221 poses and checks non-adjacent skin triangles in the forefoot. It excludes the nail plates. [Bijou checks](bijou/README.md) use the separate local assets.
+The last command samples 240 poses and checks non-adjacent skin triangles in the forefoot. A separate pass measures changes in nail edge lengths relative to each shape at rest. Add `--corners` to sample another 640 poses across the 32 ways of combining the five toe-length limits. CI runs all 880 poses on the checked-in file. [Build verification](demo/build-check.py) compares the application and mesh generator with the checked-in studio. [Bijou checks](bijou/README.md) use the separate local assets.
 
 ## Feedback
 
