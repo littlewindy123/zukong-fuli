@@ -17,7 +17,8 @@ async function paused(page, expected) {
   assert.equal(await page.locator('#seek').getAttribute('aria-valuetext'), label + ' s')
   assert.equal(await page.locator('#play').getAttribute('aria-pressed'), 'false')
   const [a, b] = await page.locator('video').evaluateAll(vs => vs.map(v => v.currentTime))
-  assert.ok(Math.abs(a - tick / 60) < .12 && Math.abs(b - a - 7.6) < .12, 'Desynchronized at ' + tick)
+  assert.equal(Math.floor(a * 60), tick, 'Surface clock at wrong frame')
+  assert.equal(Math.floor(b * 60), tick + 456, 'Rig clock at wrong frame')
   return tick
 }
 
@@ -58,9 +59,39 @@ async function checkLayout(page, overlay) {
   assert.deepEqual(blocked, [], 'Clipped controls at ' + JSON.stringify(page.viewportSize()))
   const [a, b] = await page.locator('figure').evaluateAll(els => els.map(el => el.getBoundingClientRect().x))
   assert.ok(overlay ? Math.abs(a - b) < 1 : b > a + 100)
+  if (!overlay) {
+    const delta = await page.locator('#divider').evaluate(el => el.offsetLeft - el.parentElement.clientWidth / 2)
+    assert.ok(Math.abs(delta) <= 1, 'Divider did not return to the centre')
+  }
   assert.equal(await page.locator('#cut').isVisible(), overlay)
   assert.equal(await page.locator('#pair').getAttribute('aria-pressed'), String(!overlay))
   assert.equal(await page.locator('#compare').getAttribute('aria-pressed'), String(overlay))
+}
+
+// Check the timestamp of the frame that actually reached the compositor.
+// A currentTime assertion alone misses decoder rounding at the frame boundary.
+async function checkPresentedFrames(page) {
+  const rows = await page.evaluate(async () => {
+    const seek = document.querySelector('#seek'), videos = [...document.querySelectorAll('video')]
+    const output = []
+    for (const frame of [1, 3, 7, 100, 319, 390, 54]) {
+      const shown = Promise.all(videos.map(video => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error('No frame presented at ' + frame)), 5000)
+        video.requestVideoFrameCallback((_, info) => {
+          clearTimeout(timer)
+          resolve(Math.round(info.mediaTime * 60))
+        })
+      })))
+      seek.value = frame
+      seek.dispatchEvent(new Event('input'))
+      output.push([frame, ...await shown])
+    }
+    return output
+  })
+  for (const [frame, surface, rig] of rows) {
+    assert.equal(surface, frame, 'Unexpected displayed surface frame')
+    assert.equal(rig, frame + 456, 'Unexpected displayed rig frame')
+  }
 }
 
 async function exercise(page, mobile) {
@@ -70,6 +101,22 @@ async function exercise(page, mobile) {
   assert.equal(await seek.getAttribute('max'), '390')
   await paused(page, 54)
   await checkLayout(page, false)
+  if (!mobile && page.viewportSize().width > 1000) {
+    await checkPresentedFrames(page)
+    // A burst of inputs must not leave an old pending seek after release.
+    await seek.evaluate(slider => {
+      for (const tick of [372, 14, 295, 49, 361, 12, 261]) {
+        slider.value = tick
+        slider.dispatchEvent(new Event('input'))
+      }
+      slider.dispatchEvent(new Event('change'))
+    })
+    await paused(page, 261)
+    await press('#prev')
+    await paused(page, 260)
+    await seek.fill('54')
+    await paused(page, 54)
+  }
   await press('#compare')
   await checkLayout(page, true)
   await drag(page, '#cut', .62)
@@ -81,6 +128,7 @@ async function exercise(page, mobile) {
   const studio = () => page.locator('nav a').evaluate(a => new URL(a.href).searchParams.get('lang'))
   assert.equal(await page.locator('html').getAttribute('lang'), mobile ? 'en' : 'zh-CN')
   assert.equal(await studio(), mobile ? 'en' : 'zh')
+  assert.equal(await page.locator('#studio').evaluate(a => new URL(a.href).searchParams.get('study')), 'curl')
   await press('#lang')
   assert.equal(await page.locator('html').getAttribute('lang'), mobile ? 'zh-CN' : 'en')
   assert.equal(await studio(), mobile ? 'zh' : 'en')
@@ -102,6 +150,10 @@ async function exercise(page, mobile) {
   await drag(page, '#seek', .69)
   const tick = await paused(page)
   await press('#next')
+  await paused(page, tick + 1)
+  await page.locator('#next').press('ArrowRight')
+  await paused(page, tick + 2)
+  await page.keyboard.press('ArrowLeft')
   await paused(page, tick + 1)
   await press('#prev')
   await paused(page, tick)
@@ -130,7 +182,7 @@ async function main() {
     args: ['--disable-background-networking']
   })
   try {
-    for (const [width, height] of [[1200, 800], [375, 812], [568, 320], [844, 390]]) {
+    for (const [width, height] of [[1200, 800], [375, 812], [432, 320], [568, 320], [844, 390]]) {
       const mobile = width < 1000
       const url = file + (mobile ? '?lang=en' : '?lang=zh')
       const page = await browser.newPage({ offline: true, viewport: { width, height },

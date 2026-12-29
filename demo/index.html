@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="Forma · Compare a rendered foot rig and its surface in motion. 同步对照白露 V6 足部动作与关节。">
 <title>Forma · 白露 V6</title>
 <style>
 :root{--bg:#0a1018;--panel:#121e2a;--edge:#273545;--ink:#f2f7fc;--sub:#a3b3c3;--glow:#92e9ef}
@@ -46,7 +47,7 @@ figure:after{content:"";position:absolute;inset:0;background:linear-gradient(#04
 .labels{position:absolute;top:0;left:0;width:100%;z-index:1;display:flex;justify-content:space-between;gap:4px;padding:21px 24px;pointer-events:none}
 .labels span{font-size:14px;letter-spacing:.04em;font-weight:600;text-shadow:0 1px 4px #060e1c}
 .labels i{font:12px Consolas,monospace;color:var(--glow);margin-right:10px;letter-spacing:.065em}
-#divider{position:absolute;inset:0 auto 0 var(--split);width:1px;background:#edf8ff44;pointer-events:none}
+#divider{position:absolute;inset:0 auto 0 50%;width:1px;background:#edf8ff44;pointer-events:none}
 #divider b{display:none}
 #cut{display:none}
 .overlay figure{grid-area:1/1;width:100%;height:100%;aspect-ratio:auto;background:#142333}
@@ -54,7 +55,7 @@ figure:after{content:"";position:absolute;inset:0;background:linear-gradient(#04
 .overlay video{object-fit:contain;object-position:center;width:132.5%;height:132.5%;left:-16.25%;top:-14%;mask-image:linear-gradient(90deg,transparent 31.1%,black 34.6%,black 65.4%,transparent 68.9%)}
 .overlay figure{background:radial-gradient(ellipse at 50% 45%,#273a4d,#101c2a 72%)}
 .overlay figure+figure{clip-path:inset(0 0 0 var(--split))}
-.overlay #divider{background:white;box-shadow:0 0 20px #a2e6ff99}
+.overlay #divider{left:var(--split);background:white;box-shadow:0 0 20px #a2e6ff99}
 .overlay #divider b{position:absolute;display:flex;background:white;color:#0c2033;border-radius:50%;width:36px;height:36px;top:50%;left:50%;transform:translate(-50%,-50%);align-items:center;justify-content:center;box-shadow:0 2px 10px #04112052}
 .overlay #cut{display:block;opacity:0;position:absolute;left:0;top:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
 .overlay #stage:focus-within #divider b{outline:3px solid var(--glow)}
@@ -99,7 +100,7 @@ footer span{color:var(--sub);letter-spacing:.12em;font:12px Consolas,monospace}
  .meta{font-size:13px;margin:16px 0 20px}.tools a{font-size:13px}footer span{font-size:10px}
 }
 @media(max-width:370px){.wrap{width:calc(100vw - 22px)}#time .length{display:none}.segment button{padding:0 7px}.copy p{display:none}.tools{gap:12px}.tools a{font-size:12px}nav a{padding:7px}}
-@media (orientation:landscape) and (max-height:540px) and (min-width:440px){
+@media (orientation:landscape) and (max-height:590px) and (min-width:360px){
  .wrap{width:min(94vw,max(352px,calc((100dvh - 140px) * 2.12)))}
  header{height:43px}.name{font-size:19px;gap:7px}.name svg{width:23px}
  nav{gap:9px}nav a,nav button{font-size:12px}nav a{padding:5px 11px}
@@ -124,13 +125,13 @@ footer span{color:var(--sub);letter-spacing:.12em;font:12px Consolas,monospace}
   <div class="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8 12 3 22 8 12 13Z M2 12 12 17 22 12 M2 16 12 21 22 16"/></svg>Forma</div>
   <nav>
     <button id="lang" lang="en">EN</button>
-    <a id="studio" href="forma.html"><span data-text="studio">打开三维工作室</span><svg viewBox="0 0 24 24"><path d="M5 12H19M13 6L19 12 13 18"/></svg></a>
+    <a id="studio" href="forma.html?study=curl"><span data-text="studio">打开三维工作室</span><svg viewBox="0 0 24 24"><path d="M5 12H19M13 6L19 12 13 18"/></svg></a>
   </nav>
 </header>
 <main>
   <div class="row">
     <div class="copy"><h1><b data-text="title">白露</b><span>V6</span></h1><p data-text="intro">足部动作与关节回放</p></div>
-    <div class="segment" role="group" aria-label="View">
+    <div class="segment" role="group" data-label="views" aria-label="对照方式">
       <button id="pair" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="1"/><rect x="14" y="4" width="8" height="16" rx="1"/></svg><span data-text="pair">并排</span></button>
       <button id="compare" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2V22M8 5H3V19H8M16 5H21V19H16M5 12H9M15 12H19"/></svg><span data-text="compare">叠加</span></button>
     </div>
@@ -176,7 +177,7 @@ const play=$('#play'),seek=$('#seek'),notice=$('#notice'),player=$('#player')
 const words={
   studio:['打开三维工作室','Open 3D studio'], title:['白露','Bailu'],
   intro:['足部动作与关节回放','Foot motion and rig'],
-  pair:['并排','Side by side'],compare:['叠加','Overlay'],
+  views:['对照方式','Comparison mode'],pair:['并排','Side by side'],compare:['叠加','Overlay'],
   surface:['表面','Surface'],rig:['关节示意','Rig'],
   reveal:['拖动分界线','Move the divider'],loading:['正在准备回放…','Preparing the replay…'],
   error:['无法读取视频。请保留项目中的 promo 文件夹，并使用支持 H.264 的浏览器。','Keep the promo folder beside demo and open the page in a browser with H.264 support.'],
@@ -191,8 +192,9 @@ let language=(langParam||navigator.language).toLowerCase().startsWith('zh')?0:1
 function translate(){
   document.documentElement.lang=language?'en':'zh-CN'
   document.title='Forma · '+words.title[language]+' V6'
-  $('#studio').href='forma.html?lang='+(language?'en':'zh')
+  $('#studio').href='forma.html?lang='+(language?'en':'zh')+'&study=curl'
   $('#lang').textContent=language?'简中':'EN'
+  $('#lang').setAttribute('aria-label',language?'切换到简体中文':'Switch to English')
   $('#lang').lang=language?'zh-CN':'en'
   for(const e of document.querySelectorAll('[data-text]'))e.textContent=words[e.dataset.text][language]
   for(const e of document.querySelectorAll('[data-label]')){
@@ -200,7 +202,15 @@ function translate(){
     e.setAttribute('aria-label',e.title)
   }
 }
-$('#lang').onclick=()=>{language=1-language;translate()}
+$('#lang').onclick=()=>{
+  language=1-language
+  translate()
+  if(location.protocol==='https:'||location.protocol==='http:'){
+    const url=new URL(location.href)
+    url.searchParams.set('lang',language?'en':'zh')
+    history.replaceState(history.state,'',url)
+  }
+}
 function compare(on){
   player.classList.toggle('overlay',on)
   $('#pair').setAttribute('aria-pressed',!on)
@@ -216,6 +226,7 @@ $('#cut').oninput=e=>$('#stage').style.setProperty('--split',e.target.value+'%')
 // Stop before the transition at 6.59 s. Scrubbing always seeks both passes.
 const fps=60, offset=456/fps, end=Number(seek.max)
 let playing=false,available=false,speed=1,raf=0,session=0
+let pendingSeek=0
 function showFrame(n){
   const frame=Math.min(end,Math.max(0,Math.round(n)))
   seek.value=frame
@@ -226,7 +237,11 @@ function showFrame(n){
   return frame
 }
 function go(n){
-  const time=showFrame(n)/fps
+  cancelAnimationFrame(pendingSeek)
+  pendingSeek=0
+  // At exact frame boundaries, timestamps can round down in one decoder
+  // but not the other. Seek into the middle of the selected frame.
+  const time=(showFrame(n)+.5)/fps
   surface.currentTime=time
   rig.currentTime=offset+time
 }
@@ -248,13 +263,28 @@ function stopAt(frame){
   pause()
   go(frame)
 }
+const currentFrame=()=>Math.floor(surface.currentTime*fps)
+// During a short burst of playback the visible frame can lead or trail the
+// media clock. Freeze what the viewer saw, ignoring callbacks from old seeks.
+let displayed=-1
+if(surface.requestVideoFrameCallback){
+  const presented=(_,info)=>{
+    displayed=Math.round(info.mediaTime*fps)
+    surface.requestVideoFrameCallback(presented)
+  }
+  surface.requestVideoFrameCallback(presented)
+}
+function pauseFrame(){
+  const clock=currentFrame()
+  return !surface.seeking&&displayed>=0&&Math.abs(clock-displayed)<=2 ? displayed : clock
+}
 function step(){
   if(!playing)return
   const t=surface.currentTime
   if(t>=end/fps){
     go(0)
   }else{
-    showFrame(t*fps)
+    showFrame(currentFrame())
     const drift=rig.currentTime-t-offset
     if(!rig.seeking&&!surface.seeking){
       if(Math.abs(drift)>.075)rig.currentTime=t+offset
@@ -266,8 +296,9 @@ function step(){
 }
 async function togglePlay(){
   if(!available)return
-  if(playing){stopAt(surface.currentTime*fps);return}
+  if(playing){stopAt(pauseFrame());return}
   if(Number(seek.value)>=end)go(0)
+  else if(pendingSeek)go(seek.valueAsNumber)
   state(true)
   const current=++session
   for(const v of videos)v.playbackRate=speed
@@ -279,6 +310,8 @@ async function togglePlay(){
   }
 }
 function fail(){
+  cancelAnimationFrame(pendingSeek)
+  pendingSeek=0
   pause()
   available=false
   notice.hidden=false
@@ -286,20 +319,32 @@ function fail(){
   translate()
 }
 play.onclick=togglePlay
-seek.oninput=()=>stopAt(Number(seek.value))
+// While either decoder is busy, keep the latest requested frame instead
+// of interrupting a pair of seeks at every pointer event.
+function scrub(){
+  if(videos.some(v=>v.seeking))pendingSeek=requestAnimationFrame(scrub)
+  else go(seek.valueAsNumber)
+}
+seek.oninput=()=>{
+  if(!available)return
+  pause()
+  showFrame(seek.valueAsNumber)
+  if(!pendingSeek)scrub()
+}
+seek.onchange=()=>{if(pendingSeek)go(seek.valueAsNumber)}
 $('#prev').onclick=()=>stopAt(Number(seek.value)-1)
 $('#next').onclick=()=>stopAt(Number(seek.value)+1)
 $('#rate').onclick=e=>{
-  speed=speed===1?.5:speed===.5?.25:1
+  speed=speed===1 ? .5 : speed===.5 ? .25 : 1
   e.currentTarget.textContent=speed+'×'
   for(const v of videos)v.playbackRate=speed
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&playing)stopAt(surface.currentTime*fps)
+  if(document.hidden&&playing)stopAt(pauseFrame())
 })
 document.addEventListener('keydown',e=>{
-  if(e.target!==document.body||e.ctrlKey||e.altKey||e.metaKey)return
-  if(e.key===' '){e.preventDefault();if(!e.repeat)togglePlay()}
+  if(e.target.matches('input, textarea, select, [contenteditable]')||e.ctrlKey||e.altKey||e.metaKey)return
+  if(e.key===' '&&e.target===document.body){e.preventDefault();if(!e.repeat)togglePlay()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     e.preventDefault()
     stopAt(Number(seek.value)+(e.key==='ArrowRight'?1:-1))
@@ -316,12 +361,16 @@ function ready(video){
 translate()
 Promise.all(videos.map(ready)).then(()=>{
   if(videos.some(v=>v.duration<offset+end/fps))throw Error('Incomplete clip')
-  // Offset the second decoder before revealing the two views.
-  rig.addEventListener('seeked',()=>{
-    available=true
-    notice.hidden=true
-  },{once:true})
+  // Reveal the pair only after both decoders have arrived at the same pose.
+  const aligned=videos.map(v=>new Promise((resolve,reject)=>{
+    v.addEventListener('seeked',resolve,{once:true})
+    v.addEventListener('error',reject,{once:true})
+  }))
   go(54)
+  return Promise.all(aligned)
+}).then(()=>{
+  available=true
+  notice.hidden=true
 }).catch(fail)
 </script>
 </body>
