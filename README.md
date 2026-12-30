@@ -2,52 +2,52 @@
 <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="promo/forma-motion.jpg">
-    <img src="promo/forma-motion.webp" width="100%" alt="Forma 白露 V6，同一段提踵和卷趾动作的表面渲染与关节回放。点击查看 15.2 秒短片。">
+    <img src="promo/forma-motion.webp" width="100%" alt="Forma 白露 V6，同一段提踵和卷趾动作的表面渲染与关节回放。点击获取 15.2 秒短片。">
   </picture>
 </a>
 </p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4"><strong>短片</strong></a> ·
-  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip"><strong>回放 ZIP</strong></a> ·
-  <a href="demo/forma.html">工作室 HTML</a> ·
+  <a href="https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4"><strong>白露 V6 短片 · MP4</strong></a> ·
+  <a href="https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip"><strong>下载项目 ZIP</strong></a> ·
+  <a href="demo/forma.html">单文件工作室</a> ·
   <a href="README.en.md">English</a>
 </p>
 
-# Forma · 三维足部建模与动画
+# Forma · 三维足部动画工作室
 
-在 **白露 V6** 中同步查看表面和关节，拖动分界线就能对照同一帧。想自己调趾长、换材质、转到足底看动作，打开**三维工作室**，从三款程序化脚型中选一款。
+**在浏览器里塑造脚型，实时预览五趾屈伸。** 改变一根脚趾的长度，Forma 会根据新轮廓重新定位关节。可以随时定格、360° 旋转模型，导出当前视角的 PNG。
 
-## 从这里开始
+## 白露 V6 · 从表面到骨架
 
-- **看成片。** [白露 V6](promo/bailu-v6.mp4) 长 15.2 秒，60 fps，英文字幕，无声。另有[高清封面](promo/bailu-v6-cover.jpg)。
-- **对照关节。** 解压[项目 ZIP](https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip)，打开 `demo/index.html`。选「叠加」并拖动白线，或用方向键逐帧看。
-- **调整模型。** 在 [forma.html](demo/forma.html) 文件页点 **Download raw file**，用支持 WebGL 2 的浏览器打开。单个文件即可离线使用。
+脚跟抬起，雾蓝菱格随前掌弯曲，银月脚链轻轻摆动。**第 7.6 秒**，画面切到骨架，同一段提踵、卷趾与落地再次上演。这一次，每一趾的弯曲都能对应到具体的关节。
 
-影片使用 **Bijou** 的白露模型。仓库包含白露的造型与动画代码，原始人体网格、贴图和参考影像保留在本地。
+[下载完整短片](https://raw.githubusercontent.com/littlewindy123/zukong-fuli/main/promo/bailu-v6.mp4) · [高清封面](promo/bailu-v6-cover.jpg) · [更多作品](promo/README.md)
 
-## 试一次回勾
+1080 × 1350 · 60 fps · 15.2 秒 · 英文字幕 · 无声
 
-打开工作室，点 **整体 → 回勾示例**，就能看到下图的 **3.20 秒**。选 **足趾 → 第二趾长度**，试着把它调短一些，再切到 **足底**，把时间拖回 **1.15 秒**。观察关节的位置和足趾轮廓如何一起变化。
+**双视图回放**　解压[项目 ZIP](https://github.com/littlewindy123/zukong-fuli/archive/refs/heads/main.zip)，打开 `demo/index.html`。两路画面可以并排播放，也可以切到「叠加」，拖动白线对照同一帧的关节与轮廓。支持 0.25× 慢放和方向键逐帧查看。
 
-[![公开三维工作室，暮蓝灯光下的前掌近景与五趾关节示意](demo/studio.jpg)](demo/README.md)
+## 从看动作到调模型
 
-[操作与构建指南](demo/README.md) · [网格生成](work/model.py) · [五趾运动链](work/toe-rig.js) · [离线测试](demo/smoke.cjs)
+在回放页点「打开三维工作室」，直接进入下图的**回勾示例**。这里可以编辑埃及型、希腊型、罗马型三款程序化脚型，独立调整前掌宽度、足弓高度和五趾长度。
 
-## V6 改了什么
+[![Forma 三维工作室，暮蓝灯光下的回勾姿势，五趾关节和星月甲面清晰可见](demo/studio.jpg)](demo/README.md)
 
-脚趾放松时为什么看着还在用力？我们把五趾拆开看，逐个转到正面和侧面，再把它们放回同一段动作。观察时，我们重点看放松、接触和回放。
+- **动作与绑定**　示例停在 **3.20 秒**。在「足趾」里缩短第二趾，切到「足底」，把时间拖回 **1.15 秒**。来回拖动时间轴，观察关节如何带动趾尖抬起、回勾。
+- **灯光与材质**　用「白模」检查轮廓，切到「日光」或「暮蓝」，搭配纯色、法式或星月甲面。
+- **单文件离线运行**　在 [forma.html 文件页](demo/forma.html) 点 **Download raw file**，用支持 WebGL 2 的浏览器打开。选「整体 → 回勾示例」即可复现上图。
 
-- **放松与回勾分开调。** 减轻放松时的侧偏，让每根趾按自己的节奏弯曲。让甲片与甲床共用局部坐标。[趾形](bijou/src/bailu-digits.js) · [甲床](bijou/src/bailu-beds.js)
-- **贴合时给相邻趾留空间。** 中间三趾靠近时，接触侧略微压平。展开后释放这部分形变。袜尖则跟随前掌和软组织一起变化。[接触形变](bijou/src/bailu-contact.js) · [袜面](bijou/src/silk.js)
-- **录制后还能对上原动作。** 保存卷趾的混合权重，回放时对照十片趾甲的位置。旧格式仍可读取。[录制回放](bijou/src/take.js) · [误差检查](bijou/tests/take-check.cjs)
+[工作室操作与构建](demo/README.md) · [网格生成](work/model.py) · [关节绑定](work/toe-rig.js) · [离线测试](demo/smoke.cjs)
 
-Bijou 提供 14 款脚型、16 段内置动作、10 款袜子和 7 款脚链。短片使用雾蓝菱格与银月脚链，另行编排镜头和动作。骨骼外形用于解释动画绑定。
+## 白露 V6 的制作技术
 
-[白露 V6 实现与本地复测](bijou/README.md) · [影片与历史对照](promo/README.md) · [早期动作研究](docs/research.md)
+我们用 **Bijou** 双足动画系统制作白露 V6。它支持 14 款脚型、16 段内置动作、10 款袜子和 7 款脚链。仓库提供白露的造型、动画代码与渲染回放。原始人体网格、贴图和参考影像保留在本地。公开工作室使用独立的程序化模型。
 
-## 帮我们看一眼
+| 画面细节 | 实现 |
+| --- | --- |
+| 五趾有各自的放松方向和弯曲节奏，甲片随末节一起转动 | [趾形](bijou/src/bailu-digits.js) · [甲床](bijou/src/bailu-beds.js) |
+| 中间三趾接触时侧面略微压平，分开后回弹，袜面随之变形 | [接触形变](bijou/src/bailu-contact.js) · [袜面](bijou/src/silk.js) |
+| 从卷趾切回静止时保留动作混合权重，用十片趾甲的位置核对回放精度 | [动作录制](bijou/src/take.js) · [回放测试](bijou/tests/take-check.cjs) |
 
-如果某个角度还是让你觉得别扭，欢迎[发一条反馈](https://github.com/littlewindy123/zukong-fuli/issues/new?template=motion.yml)。告诉我们**第几秒、哪个视角、哪根趾**，或者附上模型截图。我们会更容易复现你看到的问题。
-
-[参与开发](CONTRIBUTING.md) · [公开演示检查](https://github.com/littlewindy123/zukong-fuli/actions/workflows/demo.yml) · [依赖与素材范围](docs/research.md#依赖与素材范围)
+[Bijou 实现与复测](bijou/README.md) · [早期动作研究](docs/research.md) · [开发指南](CONTRIBUTING.md) · [公开演示检查](https://github.com/littlewindy123/zukong-fuli/actions/workflows/demo.yml) · [依赖与素材范围](docs/research.md#依赖与素材范围)
